@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Protect QA Toolkit — Trados Enterprise XLIFF Review</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo-wrap">
+          <img src="/static/assets/rws-logomark.png" alt="RWS" class="brand-logomark" />
+          <span class="brand-wordmark">rws</span>
+        </div>
+        <div class="brand-divider"></div>
+        <div>
+          <h1>Protect QA Toolkit<span class="brand-dot">.</span></h1>
+          <p class="subtitle">Trados Enterprise (.sdlxliff / .xliff) · Local-First Pass 1 · PCT / DCT AI Governance Demo</p>
+        </div>
+      </div>
+      <div class="topbar-status">
+        <button type="button" id="toggleSidebarBtn" class="btn-sidebar-toggle hidden" title="Show or hide Setup &amp; Files sidebar">
+          ☰ Setup / Files
+        </button>
+        <span class="pill pill-local">Pass 1: 100% Local Processing</span>
+        <span class="pill pill-gov" id="headerAiBadge">Pass 2 AI: Disabled (Governance Preview)</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" id="mainContainer">
+    <!-- Left Configuration Panel -->
+    <aside class="panel config-panel">
+      <section class="card">
+        <div class="card-header">
+          <span class="step-num">1</span>
+          <h2>Load Trados Enterprise XLIFF</h2>
+        </div>
+
+        <div id="dropZone" class="drop-zone">
+          <input type="file" id="xliffInput" accept=".sdlxliff,.xliff,.xml" multiple hidden />
+          <div class="drop-icon">📄</div>
+          <p><strong>Drop .sdlxliff / .xliff file(s) here</strong></p>
+          <p class="muted">or <button type="button" class="link-btn" id="browseXliffBtn">browse from computer</button></p>
+          <p class="tiny muted">Processed in memory only — zero files stored on disk.</p>
+        </div>
+
+        <ul id="fileList" class="file-list"></ul>
+
+        <div class="demo-row">
+          <button type="button" id="loadDemoBtn" class="btn btn-secondary btn-full">
+            ⚡ Run Built-in Patent Demo (EN → DE)
+          </button>
+        </div>
+
+        <details class="optional-block">
+          <summary>Optional: Upload Term List (.xlsx / .csv)</summary>
+          <div class="optional-body">
+            <input type="file" id="termInput" accept=".xlsx,.xlsm,.csv,.tsv" />
+            <p class="tiny muted">Columns: Source Term | Target Term | Regex (Y/N)</p>
+          </div>
+        </details>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <span class="step-num">2</span>
+          <h2>Select Job Type (AI Governance)</h2>
+        </div>
+
+        <div class="job-type-grid">
+          <label class="job-option active" id="optPct">
+            <input type="radio" name="jobType" value="PCT" checked />
+            <div class="job-title">
+              <strong>PCT</strong>
+              <span class="badge badge-teal">AI Eligible (Pass 2)</span>
+            </div>
+            <p class="tiny muted">Patent Cooperation Treaty. Pass 1 runs locally; flagged token hits eligible for Governed Enterprise AI triage (pending EnTech approval).</p>
+          </label>
+
+          <label class="job-option" id="optDct">
+            <input type="radio" name="jobType" value="DCT" />
+            <div class="job-title">
+              <strong>DCT</strong>
+              <span class="badge badge-red">Strict Local-Only</span>
+            </div>
+            <p class="tiny muted">Direct / National Filing. AI Pass 2 is hard-blocked by policy. Zero segments can leave local processing.</p>
+          </label>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header between">
+          <div class="row-gap">
+            <span class="step-num">3</span>
+            <h2>QA Categories</h2>
+          </div>
+          <div class="mini-actions">
+            <button type="button" id="selectAllCats" class="link-btn tiny">All</button>
+            <span class="muted">·</span>
+            <button type="button" id="clearAllCats" class="link-btn tiny">None</button>
+          </div>
+        </div>
+
+        <div id="categoryList" class="category-list"></div>
+
+        <details class="optional-block">
+          <summary>Advanced Filters &amp; Custom Pattern</summary>
+          <div class="optional-body">
+            <label class="inline-check">
+              <input type="checkbox" id="skipLocked" />
+              Skip locked segments
+            </label>
+            <div class="field-row">
+              <label for="minCapsLen">Min ALL-CAPS length</label>
+              <input type="number" id="minCapsLen" value="2" min="1" max="9" />
+            </div>
+            <div class="field-stack">
+              <label class="tiny muted">Custom Source / Target Pattern (when Custom is checked)</label>
+              <input type="text" id="customSrc" placeholder="Source text or regex" />
+              <input type="text" id="customTgt" placeholder="Target text or regex" />
+              <label class="inline-check">
+                <input type="checkbox" id="customRegex" />
+                Treat custom pattern as Regex
+              </label>
+            </div>
+          </div>
+        </details>
+
+        <button type="button" id="runQaBtn" class="btn btn-primary btn-full" disabled>
+          Run Pass 1 Quality Assessment
+        </button>
+      </section>
+    </aside>
+
+    <!-- Right Results & Governance Workspace -->
+    <section class="panel results-panel">
+      <!-- Empty State -->
+      <div id="emptyState" class="empty-state card">
+        <div class="empty-icon">🛡️</div>
+        <h2>Ready for Local-First Patent QA Review</h2>
+        <p class="muted">
+          Upload a Trados Enterprise <code>.sdlxliff</code> / <code>.xliff</code> file or click
+          <strong>Run Built-in Patent Demo</strong> to test European language rules, accented character handling,
+          abbreviations, and PCT vs. DCT AI governance controls.
+        </p>
+        <div class="feature-pills">
+          <span>Full Unicode &amp; European Accents</span>
+          <span>Locale-Aware Decimals (1.000,50 ↔ 1,000.50)</span>
+          <span>Patent &amp; RTE Abbreviations (22 Languages)</span>
+          <span>PCT / DCT Governance Lock</span>
+          <span>Excel Report Export</span>
+        </div>
+      </div>
+
+      <!-- Results Container -->
+      <div id="resultsView" class="hidden">
+        <!-- Governance Banner -->
+        <div id="govBanner" class="gov-banner"></div>
+
+        <!-- KPI Summary Row -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Segments Checked</span>
+            <strong class="kpi-val" id="kpiSegments">0</strong>
+            <span class="kpi-sub" id="kpiLangPair">—</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Pass 1 Issues Flagged</span>
+            <strong class="kpi-val" id="kpiIssues">0</strong>
+            <span class="kpi-sub" id="kpiTime">0 ms</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Data Kept 100% Local</span>
+            <strong class="kpi-val text-teal" id="kpiLocalPct">100%</strong>
+            <span class="kpi-sub" id="kpiLocalCount">0 segments untouched by AI</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Pass 2 AI Eligible Hits</span>
+            <strong class="kpi-val" id="kpiAiHits">0</strong>
+            <span class="kpi-sub" id="kpiAiPolicy">—</span>
+          </div>
+        </div>
+
+        <!-- Toolbar: Category Tabs + Export -->
+        <div class="card results-card">
+          <div class="results-toolbar">
+            <div class="tabs" id="resultTabs"></div>
+            <div class="toolbar-right">
+              <select id="sortSelect" class="sort-select" title="Sort issues">
+                <option value="default">Sort: Category &amp; Groups</option>
+                <option value="seg_asc">Sort: SEG # (Ascending)</option>
+                <option value="seg_desc">Sort: SEG # (Descending)</option>
+              </select>
+              <input type="search" id="searchInput" class="search-input" placeholder="Filter SEG, token, or text…" />
+              <button type="button" id="exportXliffBtn" class="btn btn-xliff hidden" title="Download updated .sdlxliff / .xliff with all staged fixes applied">
+                ⬇ Updated XLIFF (0)
+              </button>
+              <button type="button" id="exportBtn" class="btn btn-export">⬇ Export Excel (.xlsx)</button>
+            </div>
+          </div>
+
+          <!-- Active SEG Filter Banner (when clicking "+N other") -->
+          <div id="segFilterBar" class="seg-filter-bar hidden"></div>
+
+          <!-- Issues Table View -->
+          <div id="issuesTableWrap" class="table-wrap">
+            <table class="qa-table">
+              <thead>
+                <tr>
+                  <th style="width: 78px;">SEG</th>
+                  <th style="width: 122px;">Category</th>
+                  <th>Source Segment</th>
+                  <th>Target Segment</th>
+                  <th style="width: 175px;">Rule Hit / Details</th>
+                  <th style="width: 245px;">Suggested Translation</th>
+                  <th style="width: 102px;">Pass 2</th>
+                  <th style="width: 86px;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="issuesTbody"></tbody>
+            </table>
+          </div>
+
+          <!-- AI Governance & Payload Inspector View (for Alan Price demo) -->
+          <div id="govPreviewWrap" class="gov-preview hidden"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Multi-Issue Segment Confirmation Modal -->
+  <div id="multiIssueModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalTitle">Segment Flagged in Multiple Categories</h3>
+        <button type="button" id="modalCloseBtn" class="modal-close" title="Close">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

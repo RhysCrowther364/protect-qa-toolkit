@@ -1,0 +1,1064 @@
+(() => {
+  let uploadedFiles = [];
+  let currentResult = null;
+  let activeTab = "all"; // "all" | category key | "reviewed" | "governance"
+  let categoriesMeta = [];
+  let dismissedIds = new Set();        // Reviewed/fixed issue IDs (restorable!)
+  let groupMasterChoice = {};          // group_id -> { issueId, targetText }
+  let stagedEdits = {};                // `${file_name}::${seg_id}` -> { file_name, seg_id, old_target, new_target }
+  let editingIssueId = null;           // Currently open inline Target editor row
+  let editingDraftText = null;         // Optional prefilled draft (e.g. copied from Suggested Translation)
+  let activeSegFilter = null;          // Optional exact SEG filter when clicking "+N other"
+
+  const el = (id) => document.getElementById(id);
+
+  const mainContainer = el("mainContainer");
+  const toggleSidebarBtn = el("toggleSidebarBtn");
+  const sortSelect = el("sortSelect");
+  const segFilterBar = el("segFilterBar");
+  const exportXliffBtn = el("exportXliffBtn");
+  const multiIssueModal = el("multiIssueModal");
+  const modalTitle = el("modalTitle");
+  const modalBody = el("modalBody");
+  const modalCloseBtn = el("modalCloseBtn");
+
+  modalCloseBtn.addEventListener("click", () => multiIssueModal.classList.add("hidden"));
+  multiIssueModal.addEventListener("click", (e) => {
+    if (e.target === multiIssueModal) multiIssueModal.classList.add("hidden");
+  });
+
+  const dropZone = el("dropZone");
+  const xliffInput = el("xliffInput");
+  const browseXliffBtn = el("browseXliffBtn");
+  const fileList = el("fileList");
+  const termInput = el("termInput");
+  const loadDemoBtn = el("loadDemoBtn");
+  const runQaBtn = el("runQaBtn");
+  const categoryList = el("categoryList");
+  const optPct = el("optPct");
+  const optDct = el("optDct");
+  const headerAiBadge = el("headerAiBadge");
+
+  const emptyState = el("emptyState");
+  const resultsView = el("resultsView");
+  const govBanner = el("govBanner");
+  const resultTabs = el("resultTabs");
+  const issuesTableWrap = el("issuesTableWrap");
+  const issuesTbody = el("issuesTbody");
+  const govPreviewWrap = el("govPreviewWrap");
+  const searchInput = el("searchInput");
+  const exportBtn = el("exportBtn");
+
+  // ------------------------------------------------------------------
+  // 1. Load Category Metadata from Backend
+  // ------------------------------------------------------------------
+  async function initCategories() {
+    const res = await fetch("/api/categories");
+    const data = await res.json();
+    categoriesMeta = data.categories;
+
+    const defaultOn = new Set([
+      "basic", "all_caps", "abbreviations", "camel_case",
+      "numeric", "alphanum", "num_symbol", "symbol", "checklist"
+    ]);
+
+    categoryList.innerHTML = categoriesMeta
+      .map((c) => {
+        const checked = defaultOn.has(c.key) ? "checked" : "";
+        const badge = c.pass2_capable
+          ? `<span class="badge badge-teal">Pass 2 Eligible</span>`
+          : `<span class="badge badge-slate">Local Only</span>`;
+        return `
+          <label class="cat-item">
+            <input type="checkbox" class="cat-check" value="${c.key}" ${checked} />
+            <div class="cat-meta">
+              <div class="cat-top">
+                <strong>${escapeHtml(c.label)}</strong>
+                ${badge}
+              </div>
+              <div class="cat-desc">${escapeHtml(c.description)}</div>
+            </div>
+          </label>`;
+      })
+      .join("");
+  }
+
+  function getSelectedCategories() {
+    return Array.from(document.querySelectorAll(".cat-check:checked")).map((cb) => cb.value);
+  }
+
+  function getJobType() {
+    return document.querySelector('input[name="jobType"]:checked').value;
+  }
+
+  // ------------------------------------------------------------------
+  // 2. Job Type Governance Toggle (PCT vs DCT)
+  // ------------------------------------------------------------------
+  function updateJobTypeUI() {
+    const jt = getJobType();
+    optPct.classList.toggle("active", jt === "PCT");
+    optDct.classList.toggle("active-dct", jt === "DCT");
+    if (jt === "DCT") {
+      headerAiBadge.textContent = "Pass 2 AI: BLOCKED (DCT Strict Local-Only)";
+      headerAiBadge.className = "pill pill-blocked";
+    } else {
+      headerAiBadge.textContent = "Pass 2 AI: Disabled (PCT Governance Preview)";
+      headerAiBadge.className = "pill pill-gov";
+    }
+  }
+
+  document.querySelectorAll('input[name="jobType"]').forEach((r) => {
+    r.addEventListener("change", updateJobTypeUI);
+  });
+
+  el("selectAllCats").addEventListener("click", () => {
+    document.querySelectorAll(".cat-check").forEach((cb) => (cb.checked = true));
+  });
+  el("clearAllCats").addEventListener("click", () => {
+    document.querySelectorAll(".cat-check").forEach((cb) => (cb.checked = false));
+  });
+
+  // ------------------------------------------------------------------
+  // 3. File Upload & Drag-and-Drop
+  // ------------------------------------------------------------------
+  browseXliffBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    xliffInput.click();
+  });
+  dropZone.addEventListener("click", () => xliffInput.click());
+
+  dropZone.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    dropZone.classList.add("dragover");
+  });
+  dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+  dropZone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dropZone.classList.remove("dragover");
+    addFiles(Array.from(e.dataTransfer.files));
+  });
+  xliffInput.addEventListener("change", () => {
+    addFiles(Array.from(xliffInput.files));
+    xliffInput.value = "";
+  });
+
+  function addFiles(files) {
+    for (const f of files) {
+      if (!uploadedFiles.some((x) => x.name === f.name && x.size === f.size)) {
+        uploadedFiles.push(f);
+      }
+    }
+    renderFileList();
+  }
+
+  function renderFileList() {
+    fileList.innerHTML = uploadedFiles
+      .map(
+        (f, i) => `
+        <li class="file-item">
+          <span>${escapeHtml(f.name)} <span class="muted">(${(f.size / 1024).toFixed(1)} KB)</span></span>
+          <button type="button" data-idx="${i}" title="Remove">✕</button>
+        </li>`
+      )
+      .join("");
+    fileList.querySelectorAll("button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        uploadedFiles.splice(Number(btn.dataset.idx), 1);
+        renderFileList();
+      });
+    });
+    runQaBtn.disabled = uploadedFiles.length === 0;
+  }
+
+  // ------------------------------------------------------------------
+  // 4. Execute QA Analysis (Uploaded Files or Built-in Demo)
+  // ------------------------------------------------------------------
+  runQaBtn.addEventListener("click", async () => {
+    if (uploadedFiles.length === 0) return;
+    runQaBtn.disabled = true;
+    runQaBtn.textContent = "Running Local Pass 1 Checks…";
+
+    try {
+      const fd = new FormData();
+      uploadedFiles.forEach((f) => fd.append("files", f));
+      if (termInput.files.length > 0) {
+        fd.append("termlist", termInput.files[0]);
+      }
+      fd.append("job_type", getJobType());
+      fd.append("categories", JSON.stringify(getSelectedCategories()));
+      fd.append("skip_locked", String(el("skipLocked").checked));
+      fd.append("min_caps_len", el("minCapsLen").value || "2");
+      fd.append("custom_src", el("customSrc").value || "");
+      fd.append("custom_tgt", el("customTgt").value || "");
+      fd.append("custom_regex", String(el("customRegex").checked));
+
+      const res = await fetch("/api/analyze", { method: "POST", body: fd });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || "Analysis failed");
+      }
+      const data = await res.json();
+      renderResults(data);
+    } catch (err) {
+      alert("Error: " + err.message);
+    } finally {
+      runQaBtn.disabled = uploadedFiles.length === 0;
+      runQaBtn.textContent = "Run Pass 1 Quality Assessment";
+    }
+  });
+
+  loadDemoBtn.addEventListener("click", async () => {
+    loadDemoBtn.disabled = true;
+    loadDemoBtn.textContent = "Running Patent Demo…";
+    try {
+      const fd = new FormData();
+      fd.append("job_type", getJobType());
+      fd.append("categories", JSON.stringify(getSelectedCategories()));
+      fd.append("skip_locked", String(el("skipLocked").checked));
+      fd.append("min_caps_len", el("minCapsLen").value || "2");
+
+      const res = await fetch("/api/demo", { method: "POST", body: fd });
+      if (!res.ok) throw new Error("Demo request failed");
+      const data = await res.json();
+      renderResults(data);
+    } catch (err) {
+      alert("Error: " + err.message);
+    } finally {
+      loadDemoBtn.disabled = false;
+      loadDemoBtn.textContent = "⚡ Run Built-in Patent Demo (EN → DE)";
+    }
+  });
+
+  // ------------------------------------------------------------------
+  // 5. Sidebar Collapse Toggle (Auto-minimizes on QA run for full-screen review)
+  // ------------------------------------------------------------------
+  function setSidebarCollapsed(collapsed) {
+    mainContainer.classList.toggle("sidebar-collapsed", collapsed);
+    toggleSidebarBtn.textContent = collapsed ? "☰ Show Setup / Files" : "✕ Hide Setup";
+  }
+
+  toggleSidebarBtn.addEventListener("click", () => {
+    setSidebarCollapsed(!mainContainer.classList.contains("sidebar-collapsed"));
+  });
+
+  // ------------------------------------------------------------------
+  // 6. Render Results, Tabs & Governance Payload Inspector
+  // ------------------------------------------------------------------
+  function renderResults(data) {
+    currentResult = data;
+    activeTab = "all";
+    dismissedIds = new Set();
+    groupMasterChoice = {};
+    stagedEdits = {};
+    editingIssueId = null;
+    activeSegFilter = null;
+    updateExportXliffBtn();
+
+    emptyState.classList.add("hidden");
+    resultsView.classList.remove("hidden");
+    toggleSidebarBtn.classList.remove("hidden");
+    setSidebarCollapsed(true); // Full-screen QA workspace automatically!
+
+    const g = data.governance;
+    govBanner.className = "gov-banner " + (g.job_type === "PCT" ? "pct" : "dct");
+    govBanner.innerHTML = `
+      <span>${g.job_type === "PCT" ? "🛡️" : "🔒"} ${escapeHtml(g.policy_banner)}</span>
+      <span class="badge ${g.job_type === "PCT" ? "badge-teal" : "badge-red"}">${g.job_type}</span>
+    `;
+
+    el("kpiSegments").textContent = g.segments_checked;
+    const f0 = data.files[0];
+    el("kpiLangPair").textContent =
+      data.files.length > 1
+        ? `${data.files.length} files (${f0.source_lang} → ${f0.target_lang})`
+        : `${f0.source_lang} → ${f0.target_lang}`;
+
+    el("kpiTime").textContent = `Completed in ${data.elapsed_ms} ms (100% local)`;
+    el("kpiLocalPct").textContent = `${g.data_minimization_pct}%`;
+    el("kpiLocalCount").textContent = `${g.segments_kept_local_only} of ${g.segments_checked} segments never leave local`;
+    el("kpiAiHits").textContent = g.ai_eligible_issues;
+    el("kpiAiPolicy").textContent = g.ai_allowed_by_policy
+      ? "PCT — Preview Only (AI Off)"
+      : "DCT — Hard-Blocked by Policy";
+
+    refreshViews();
+  }
+
+  function refreshViews() {
+    if (!currentResult) return;
+    const activeCount = currentResult.issues.filter((i) => !dismissedIds.has(i.id)).length;
+    el("kpiIssues").textContent = activeCount;
+    renderTabs();
+    renderActiveTabContent();
+  }
+
+  function renderTabs() {
+    const g = currentResult.governance;
+    const activeIssues = currentResult.issues.filter((i) => !dismissedIds.has(i.id));
+    const countsByCat = {};
+    for (const iss of activeIssues) {
+      countsByCat[iss.category] = (countsByCat[iss.category] || 0) + 1;
+    }
+
+    const tabs = [
+      { key: "all", label: "All Issues", count: activeIssues.length, cls: "" },
+      ...currentResult.categories.map((c) => ({
+        key: c.key,
+        label: c.sheet_name,
+        count: countsByCat[c.key] || 0,
+        cls: "",
+      })),
+      {
+        key: "reviewed",
+        label: "✓ Reviewed",
+        count: dismissedIds.size,
+        cls: "tab-reviewed",
+      },
+      {
+        key: "governance",
+        label: "🛡️ AI Governance & Pass 2 Preview",
+        count: g.ai_eligible_issues,
+        cls: "tab-gov",
+      },
+    ];
+
+    resultTabs.innerHTML = tabs
+      .map(
+        (t) => `
+        <button type="button" class="tab-btn ${t.cls} ${activeTab === t.key ? "active" : ""}" data-tab="${t.key}">
+          ${escapeHtml(t.label)}
+          <span class="tab-count ${t.count === 0 ? "zero" : ""}">${t.count}</span>
+        </button>`
+      )
+      .join("");
+
+    resultTabs.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeTab = btn.dataset.tab;
+        renderTabs();
+        renderActiveTabContent();
+      });
+    });
+  }
+
+  function segSortKey(segId) {
+    const m = String(segId || "").match(/^(\d+)(.*)$/);
+    if (m) return [parseInt(m[1], 10), m[2] || ""];
+    return [Number.MAX_SAFE_INTEGER, String(segId || "")];
+  }
+
+  function compareSeg(a, b, dir = 1) {
+    const [na, sa] = segSortKey(a.seg_id);
+    const [nb, sb] = segSortKey(b.seg_id);
+    if (na !== nb) return (na - nb) * dir;
+    return sa.localeCompare(sb) * dir;
+  }
+
+  function renderActiveTabContent() {
+    if (!currentResult) return;
+
+    if (activeTab === "governance") {
+      segFilterBar.classList.add("hidden");
+      issuesTableWrap.classList.add("hidden");
+      govPreviewWrap.classList.remove("hidden");
+      renderGovernancePreview();
+      return;
+    }
+
+    govPreviewWrap.classList.add("hidden");
+    issuesTableWrap.classList.remove("hidden");
+
+    const isReviewedTab = activeTab === "reviewed";
+
+    // Render active SEG filter bar if user clicked "+N other"
+    if (activeSegFilter) {
+      segFilterBar.classList.remove("hidden");
+      segFilterBar.innerHTML = `
+        <span>Showing all hits for <strong>SEG ${escapeHtml(activeSegFilter)}</strong> across sections.</span>
+        <button type="button" id="clearSegFilterBtn" class="link-btn">✕ Clear SEG Filter</button>
+      `;
+      el("clearSegFilterBtn").addEventListener("click", () => {
+        activeSegFilter = null;
+        renderActiveTabContent();
+      });
+    } else if (isReviewedTab && dismissedIds.size > 0) {
+      segFilterBar.classList.remove("hidden");
+      segFilterBar.innerHTML = `
+        <span><strong>${dismissedIds.size} reviewed / fixed issue(s)</strong> stored safely — restore any item if removed by mistake.</span>
+        <button type="button" id="restoreAllBtn" class="btn-restore">↩ Restore All</button>
+      `;
+      el("restoreAllBtn").addEventListener("click", () => {
+        dismissedIds.clear();
+        refreshViews();
+      });
+    } else {
+      segFilterBar.classList.add("hidden");
+    }
+
+    // Count how many active issues exist per (file_name, seg_id) to show "+N other" badge
+    const segHitCounts = {};
+    for (const iss of currentResult.issues) {
+      if (!dismissedIds.has(iss.id)) {
+        const k = `${iss.file_name}::${iss.seg_id}`;
+        segHitCounts[k] = (segHitCounts[k] || 0) + 1;
+      }
+    }
+
+    const q = (searchInput.value || "").trim().toLowerCase();
+    let filtered = currentResult.issues.filter((iss) => {
+      const isDismissed = dismissedIds.has(iss.id);
+      if (isReviewedTab ? !isDismissed : isDismissed) return false;
+      if (activeSegFilter && iss.seg_id !== activeSegFilter) return false;
+      if (!isReviewedTab && activeTab !== "all" && !activeSegFilter && iss.category !== activeTab) return false;
+      if (!q) return true;
+      return (
+        iss.seg_id.toLowerCase().includes(q) ||
+        iss.source.toLowerCase().includes(q) ||
+        iss.target.toLowerCase().includes(q) ||
+        iss.rule_hit.toLowerCase().includes(q) ||
+        iss.detail.toLowerCase().includes(q) ||
+        (iss.group_id || "").toLowerCase().includes(q)
+      );
+    });
+
+    // Apply Sort (Category/Groups default, or SEG # Asc/Desc)
+    const sortMode = sortSelect.value;
+    if (sortMode === "seg_asc") {
+      filtered = [...filtered].sort((a, b) => compareSeg(a, b, 1));
+    } else if (sortMode === "seg_desc") {
+      filtered = [...filtered].sort((a, b) => compareSeg(a, b, -1));
+    }
+
+    if (filtered.length === 0) {
+      const emptyMsg = isReviewedTab
+        ? "No reviewed/dismissed issues yet. Click '✓ Fixed' on any issue to move it here."
+        : "No active issues found in this view.";
+      issuesTbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:32px; color:#64748b;">${emptyMsg}</td></tr>`;
+      return;
+    }
+
+    // Assign alternating visual accent per inconsistency group_id
+    const groupColorToggle = {};
+    let gToggle = false;
+
+    issuesTbody.innerHTML = filtered
+      .map((iss) => {
+        let rowCls = "";
+        if (iss.group_id) {
+          if (!(iss.group_id in groupColorToggle)) {
+            gToggle = !gToggle;
+            groupColorToggle[iss.group_id] = gToggle;
+          }
+          rowCls = groupColorToggle[iss.group_id] ? "inc-group-row" : "inc-group-alt";
+        }
+
+        const masterChoice = iss.group_id ? groupMasterChoice[iss.group_id] : null;
+        const isMasterRow = masterChoice && masterChoice.issueId === iss.id;
+        if (isMasterRow) rowCls += " inc-master-row";
+
+        const totalForSeg = segHitCounts[`${iss.file_name}::${iss.seg_id}`] || 1;
+        const otherHitsBadge =
+          !isReviewedTab && totalForSeg > 1 && !activeSegFilter
+            ? `<div><button type="button" class="seg-multi-btn" data-seg="${escapeHtml(iss.seg_id)}" title="Show all ${totalForSeg} hits for SEG ${escapeHtml(iss.seg_id)} across sections">+${totalForSeg - 1} other</button></div>`
+            : "";
+
+        const groupBadge = iss.group_id
+          ? `<div><span class="group-pill">🔗 ${escapeHtml(iss.group_id)} (${iss.group_size})</span></div>`
+          : "";
+
+        // "Use for Group" button on Inconsistency in Target rows
+        const masterBtn =
+          !isReviewedTab && iss.group_id && iss.rule_hit === "Inconsistency in Target"
+            ? `<div><button type="button" class="btn-master ${isMasterRow ? "is-master" : ""}" data-group-id="${escapeHtml(iss.group_id)}" data-issue-id="${escapeHtml(iss.id)}">${isMasterRow ? "★ Master Translation" : "✓ Use for Group"}</button></div>`
+            : "";
+
+        const pass2Badge = iss.ai_judgement
+          ? `<div><span class="badge ${iss.ai_judgement === "false_positive" ? "badge-slate" : iss.ai_judgement === "true_issue" ? "badge-red" : "badge-amber"}">${escapeHtml(iss.ai_judgement)}</span>${iss.ai_confidence != null ? ` <span class="tiny muted">${iss.ai_confidence}%</span>` : ""}</div>${iss.ai_reason ? `<div class="tiny muted" style="margin-top:3px;">${escapeHtml(iss.ai_reason)}</div>` : ""}`
+          : iss.ai_eligible
+          ? `<span class="badge badge-teal">PCT Eligible</span>`
+          : `<span class="badge badge-slate">Local Only</span>`;
+
+        // Effective Suggested Translation: group master choice OR local/AI suggestion
+        let effectiveSuggestion = iss.suggested_target;
+        let effectiveSource = iss.suggestion_source;
+        if (masterChoice && !isMasterRow) {
+          effectiveSuggestion = masterChoice.targetText;
+          effectiveSource = "group_master";
+        }
+
+        const editKey = `${iss.file_name}::${iss.seg_id}`;
+        const stagedObj = stagedEdits[editKey];
+        const currentTargetText = stagedObj ? stagedObj.new_target : iss.target;
+        const isStagedHere = Boolean(stagedObj);
+        if (isStagedHere) rowCls += " staged-row";
+
+        const isEditingThis = editingIssueId === iss.id;
+        let targetCellHtml = "";
+        if (isEditingThis) {
+          const draftVal = editingDraftText !== null ? editingDraftText : currentTargetText;
+          targetCellHtml = `
+            <div class="inline-editor">
+              <textarea id="inlineTgtArea">${escapeHtml(draftVal)}</textarea>
+              <div class="inline-editor-actions">
+                <button type="button" class="apply-xliff-btn staged" id="saveInlineEditBtn" data-issue-id="${escapeHtml(iss.id)}">✓ Save &amp; Apply to XLIFF</button>
+                <button type="button" class="btn-dismiss" id="cancelInlineEditBtn">Cancel</button>
+              </div>
+            </div>`;
+        } else {
+          const stagedBadge = isStagedHere ? `<span class="staged-pill">✓ Edited for XLIFF</span>` : "";
+          const editBtn = !isReviewedTab
+            ? `<button type="button" class="edit-tgt-btn" data-edit-id="${escapeHtml(iss.id)}" title="Edit target segment directly and apply to XLIFF">✏️ Edit</button>`
+            : "";
+          targetCellHtml = `
+            <div>${highlightTokens(currentTargetText, iss.rule_hit)}${stagedBadge}</div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+              ${editBtn}
+              ${masterBtn}
+            </div>`;
+        }
+
+        let suggCell = `<span class="tiny muted">—</span>`;
+        if (isMasterRow) {
+          suggCell = `<span class="badge badge-teal">★ Selected as Master</span>`;
+        } else if (effectiveSuggestion) {
+          const srcTag =
+            effectiveSource === "ai"
+              ? `<span class="badge badge-teal">AI</span>`
+              : effectiveSource === "group_master"
+              ? `<span class="badge badge-teal">Group Master</span>`
+              : `<span class="badge badge-slate">Local Fix</span>`;
+          suggCell = `
+            <div class="sugg-box">
+              <div class="sugg-text">${escapeHtml(effectiveSuggestion)}</div>
+              <div class="sugg-footer">
+                ${srcTag}
+                <div style="display:flex; gap:4px; flex-wrap:wrap;">
+                  ${!isReviewedTab ? `<button type="button" class="edit-tgt-btn copy-to-tgt-btn" style="margin-top:0;" data-issue-id="${escapeHtml(iss.id)}" data-sugg-text="${escapeHtml(effectiveSuggestion)}" title="Copy suggested translation into Target editor so you can tweak it before saving">← To Target</button>` : ""}
+                  ${!isReviewedTab ? `<button type="button" class="apply-xliff-btn" data-issue-id="${escapeHtml(iss.id)}" data-new-text="${escapeHtml(effectiveSuggestion)}" title="Apply fix to XLIFF and move to Reviewed">✓ Apply to XLIFF</button>` : ""}
+                  <button type="button" class="copy-te-btn" data-copy-text="${escapeHtml(effectiveSuggestion)}" title="Copy suggested translation to clipboard for Trados Enterprise">
+                    📋 Copy
+                  </button>
+                </div>
+              </div>
+            </div>`;
+        } else if (iss.ai_eligible) {
+          suggCell = `<span class="tiny muted">Awaiting Pass 2 AI</span>`;
+        }
+
+        const actionBtn = isReviewedTab
+          ? `<button type="button" class="btn-restore" data-restore-id="${escapeHtml(iss.id)}">↩ Restore</button>`
+          : `<button type="button" class="btn-dismiss" data-dismiss-id="${escapeHtml(iss.id)}" title="Mark as fixed/reviewed without editing XLIFF">✓ Fixed</button>`;
+
+        return `
+          <tr class="${rowCls}">
+            <td>
+              <span class="sev-dot sev-${iss.severity}"></span><strong>${escapeHtml(iss.seg_id)}</strong>
+              ${otherHitsBadge}
+            </td>
+            <td>
+              <strong>${escapeHtml(iss.sheet_name)}</strong>
+              ${groupBadge}
+              <div class="tiny muted">${escapeHtml(iss.file_name)}</div>
+            </td>
+            <td>${highlightTokens(iss.source, iss.rule_hit)}</td>
+            <td>${targetCellHtml}</td>
+            <td>
+              <div class="hit-chip">${escapeHtml(iss.rule_hit)}</div>
+              <div class="tiny muted">${escapeHtml(iss.detail)}</div>
+            </td>
+            <td>${suggCell}</td>
+            <td>${pass2Badge}</td>
+            <td>${actionBtn}</td>
+          </tr>`;
+      })
+      .join("");
+
+    // Wire Inline Target Edit buttons
+    issuesTbody.querySelectorAll(".edit-tgt-btn[data-edit-id]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        editingIssueId = btn.dataset.editId;
+        editingDraftText = null;
+        renderActiveTabContent();
+        const ta = el("inlineTgtArea");
+        if (ta) {
+          ta.focus();
+          ta.setSelectionRange(ta.value.length, ta.value.length);
+        }
+      });
+    });
+
+    // Wire "← To Target" buttons (copies Suggested Translation straight into Target inline editor)
+    issuesTbody.querySelectorAll(".copy-to-tgt-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        editingIssueId = btn.dataset.issueId;
+        editingDraftText = btn.dataset.suggText || "";
+        renderActiveTabContent();
+        const ta = el("inlineTgtArea");
+        if (ta) {
+          ta.focus();
+          ta.setSelectionRange(ta.value.length, ta.value.length);
+        }
+      });
+    });
+
+    const saveInlineBtn = el("saveInlineEditBtn");
+    if (saveInlineBtn) {
+      saveInlineBtn.addEventListener("click", () => {
+        const iss = currentResult.issues.find((x) => x.id === saveInlineBtn.dataset.issueId);
+        const ta = el("inlineTgtArea");
+        if (!iss || !ta) return;
+        editingIssueId = null;
+        editingDraftText = null;
+        applyEditWithMultiCheck(iss, ta.value);
+      });
+    }
+    const cancelInlineBtn = el("cancelInlineEditBtn");
+    if (cancelInlineBtn) {
+      cancelInlineBtn.addEventListener("click", () => {
+        editingIssueId = null;
+        editingDraftText = null;
+        renderActiveTabContent();
+      });
+    }
+
+    // Wire "✓ Apply to XLIFF" buttons on Suggested Translation cells
+    issuesTbody.querySelectorAll(".apply-xliff-btn[data-new-text]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const iss = currentResult.issues.find((x) => x.id === btn.dataset.issueId);
+        const newText = btn.dataset.newText || "";
+        if (!iss || !newText) return;
+        editingIssueId = null;
+        applyEditWithMultiCheck(iss, newText);
+      });
+    });
+
+    // Wire Copy for TE buttons
+    issuesTbody.querySelectorAll(".copy-te-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const text = btn.dataset.copyText || "";
+        if (!text) return;
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch (_) {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+        }
+        btn.textContent = "✓ Copied for TE";
+        btn.classList.add("copied");
+        setTimeout(() => {
+          btn.textContent = "📋 Copy for TE";
+          btn.classList.remove("copied");
+        }, 1800);
+      });
+    });
+
+    // Wire "+N other" cross-section SEG filter buttons
+    issuesTbody.querySelectorAll(".seg-multi-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeSegFilter = btn.dataset.seg;
+        activeTab = "all";
+        renderTabs();
+        renderActiveTabContent();
+      });
+    });
+
+    // Wire "Use for Group" master translation buttons
+    issuesTbody.querySelectorAll(".btn-master").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const gid = btn.dataset.groupId;
+        const iid = btn.dataset.issueId;
+        const iss = currentResult.issues.find((x) => x.id === iid);
+        if (!iss) return;
+        if (groupMasterChoice[gid] && groupMasterChoice[gid].issueId === iid) {
+          delete groupMasterChoice[gid];
+        } else {
+          groupMasterChoice[gid] = { issueId: iid, targetText: iss.target };
+        }
+        renderActiveTabContent();
+      });
+    });
+
+    // Wire "✓ Fixed" dismiss buttons (also checks for other active issues on the same SEG!)
+    issuesTbody.querySelectorAll(".btn-dismiss").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const iss = currentResult.issues.find((x) => x.id === btn.dataset.dismissId);
+        if (!iss) return;
+        const editKey = `${iss.file_name}::${iss.seg_id}`;
+        const curText = stagedEdits[editKey] ? stagedEdits[editKey].new_target : iss.target;
+        const others = getOtherActiveIssuesForSeg(iss);
+        if (others.length > 0) {
+          openMultiIssueModal(iss, others, curText, false);
+        } else {
+          dismissedIds.add(iss.id);
+          refreshViews();
+        }
+      });
+    });
+
+    // Wire "↩ Restore" buttons
+    issuesTbody.querySelectorAll(".btn-restore").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        dismissedIds.delete(btn.dataset.restoreId);
+        refreshViews();
+      });
+    });
+  }
+
+  // ------------------------------------------------------------------
+  // 6b. Multi-Category Segment Check & Direct XLIFF Stage Helper
+  // ------------------------------------------------------------------
+  function getOtherActiveIssuesForSeg(iss) {
+    return currentResult.issues.filter(
+      (x) =>
+        x.id !== iss.id &&
+        x.file_name === iss.file_name &&
+        x.seg_id === iss.seg_id &&
+        !dismissedIds.has(x.id)
+    );
+  }
+
+  function applyEditWithMultiCheck(iss, newText) {
+    const others = getOtherActiveIssuesForSeg(iss);
+    if (others.length === 0) {
+      stageSegmentEdit(iss, newText);
+      dismissedIds.add(iss.id);
+      refreshViews();
+      return;
+    }
+    openMultiIssueModal(iss, others, newText, true);
+  }
+
+  function stageSegmentEdit(iss, newText) {
+    const editKey = `${iss.file_name}::${iss.seg_id}`;
+    if (newText !== iss.target) {
+      stagedEdits[editKey] = {
+        file_name: iss.file_name,
+        seg_id: iss.seg_id,
+        old_target: iss.target,
+        new_target: newText,
+      };
+    }
+    updateExportXliffBtn();
+  }
+
+  function openMultiIssueModal(primaryIss, otherIssues, proposedTarget, isEditAction) {
+    const allForSeg = [primaryIss, ...otherIssues];
+    modalTitle.textContent = `SEG ${primaryIss.seg_id} — Flagged in ${allForSeg.length} Categories`;
+
+    modalBody.innerHTML = `
+      <div class="tiny muted">
+        <strong>Source Segment:</strong>
+        <div style="background:#f8fafc; border:1px solid #e5e2ec; border-radius:6px; padding:8px; margin-top:4px; color:#141024; font-size:12.5px;">
+          ${escapeHtml(primaryIss.source)}
+        </div>
+      </div>
+
+      <div class="inline-editor">
+        <label class="tiny" style="font-weight:700; color:#3b006f;">Target Segment (edit here to fix multiple issues in one go):</label>
+        <textarea id="modalTargetText">${escapeHtml(proposedTarget)}</textarea>
+      </div>
+
+      <div>
+        <div class="tiny" style="font-weight:700; margin-bottom:6px;">Select which issues on SEG ${escapeHtml(primaryIss.seg_id)} are now fixed (unchecked items stay active with your updated target):</div>
+        <div class="modal-issue-list">
+          ${allForSeg
+            .map(
+              (item, idx) => `
+            <label class="modal-issue-item">
+              <input type="checkbox" class="modal-iss-check" value="${escapeHtml(item.id)}" ${idx === 0 ? "checked" : ""} />
+              <div>
+                <strong>${escapeHtml(item.sheet_name)}</strong>
+                <span class="hit-chip" style="margin-left:6px;">${escapeHtml(item.rule_hit)}</span>
+                <div class="tiny muted">${escapeHtml(item.detail)}</div>
+              </div>
+            </label>`
+            )
+            .join("")}
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="modalCancelBtn" style="padding:7px 12px; font-size:12.5px;">Cancel</button>
+        <button type="button" class="btn btn-export" id="modalApplyCheckedBtn" style="padding:7px 12px; font-size:12.5px;">
+          ${isEditAction ? "✓ Save to XLIFF &amp; Mark Checked Fixed" : "✓ Mark Checked Fixed"}
+        </button>
+        <button type="button" class="btn btn-primary" id="modalApplyAllBtn" style="padding:7px 12px; font-size:12.5px;">
+          ${isEditAction ? "✓ Save to XLIFF &amp; Mark ALL Fixed" : "✓ Mark ALL Fixed"}
+        </button>
+      </div>
+    `;
+
+    multiIssueModal.classList.remove("hidden");
+
+    el("modalCancelBtn").addEventListener("click", () => multiIssueModal.classList.add("hidden"));
+
+    el("modalApplyCheckedBtn").addEventListener("click", () => {
+      const finalTxt = el("modalTargetText").value;
+      stageSegmentEdit(primaryIss, finalTxt);
+      modalBody.querySelectorAll(".modal-iss-check:checked").forEach((cb) => dismissedIds.add(cb.value));
+      multiIssueModal.classList.add("hidden");
+      refreshViews();
+    });
+
+    el("modalApplyAllBtn").addEventListener("click", () => {
+      const finalTxt = el("modalTargetText").value;
+      stageSegmentEdit(primaryIss, finalTxt);
+      allForSeg.forEach((item) => dismissedIds.add(item.id));
+      multiIssueModal.classList.add("hidden");
+      refreshViews();
+    });
+  }
+
+  function renderGovernancePreview() {
+    const g = currentResult.governance;
+    if (!g.ai_allowed_by_policy) {
+      govPreviewWrap.innerHTML = `
+        <div class="gov-box" style="background:#fff1f5; border-color:#fbcfe8;">
+          <h3 style="color:#9d0036;">🔒 DCT Job Type — Strict Local-Only Mode Enforced</h3>
+          <p>Because this job is classified as <strong>DCT (Direct / National Filing)</strong>, AI Pass 2 is hard-blocked at both the UI and backend API layers (<code>HTTP 403 Forbidden</code>).</p>
+          <ul>
+            <li><strong>0 segments</strong> are eligible for external AI processing.</li>
+            <li><strong>100% of Pass 1 verification</strong> completed locally in memory.</li>
+            <li>No API calls, credentials, or outbound network traffic occur.</li>
+          </ul>
+          <button type="button" id="testPass2Btn" class="btn btn-secondary" style="margin-top:8px;">
+            🔒 Verify Backend DCT Block (Test API)
+          </button>
+          <div id="pass2StatusMsg" style="margin-top:10px;"></div>
+        </div>`;
+      wirePass2TestBtn();
+      return;
+    }
+
+    const tb = g.token_budget || {
+      raw_eligible_issues: 0,
+      unique_items_after_dedup: 0,
+      dedup_saved_items: 0,
+      batch_count: 0,
+      naive_estimated_tokens: 0,
+      optimized_estimated_tokens: 0,
+      token_savings_pct: 0,
+    };
+
+    const batchesHtml =
+      !g.sample_batches || g.sample_batches.length === 0
+        ? `<p class="muted">No Pass 2 token hits were flagged in this file — 0 segments would need to be sent to AI.</p>`
+        : g.sample_batches
+            .map(
+              (b) => `
+          <div class="payload-card">
+            <div class="payload-head">
+              <span><strong>Batch #${b.batch_number}</strong> · ${b.item_count} unique item(s) · ~${b.estimated_input_tokens} in / ~${b.estimated_output_tokens} out tokens</span>
+              <span>Target: ${escapeHtml(g.planned_endpoint)}</span>
+            </div>
+            <div class="payload-body">
+              <div class="stripped-list">
+                ${b.redactions_applied.map((s) => `<span class="stripped-tag">✓ Scrubbed/Stripped: ${escapeHtml(s)}</span>`).join("")}
+              </div>
+              <div class="tiny muted" style="margin-bottom:6px;"><strong>Shared Compact System Prompt (sent once per batch):</strong> ${escapeHtml(b.system_prompt)}</div>
+              <pre class="payload-pre">${escapeHtml(JSON.stringify(b.wire_payload, null, 2))}</pre>
+            </div>
+          </div>`
+            )
+            .join("");
+
+    govPreviewWrap.innerHTML = `
+      <div class="gov-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+          <h3 style="margin:0;">🛡️ Pass 2 Enterprise AI — Scrubbed &amp; Token-Optimized Pipeline</h3>
+          <button type="button" id="testPass2Btn" class="btn btn-primary" style="padding:7px 14px; font-size:12.5px;">
+            ${g.ai_credentials_configured ? "▶ Run Live Enterprise Pass 2" : "▶ Run Pass 2 (Live with Test Key / Dry-Run)"}
+          </button>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; background:#ffffff; border:1px solid #e5e2ec; border-radius:6px; padding:10px; margin-bottom:12px;">
+          <label class="tiny" style="font-weight:700; color:#3b006f;">🧪 Dev Test Gemini Key (in-memory only, never saved):</label>
+          <input type="password" id="testApiKeyInput" placeholder="Paste Gemini API key (leave blank for Dry-Run)" style="flex:1; min-width:220px; padding:5px 8px; border:1px solid #cbd5e1; border-radius:5px; font-size:12px;" />
+          <select id="testModelSelect" class="sort-select" title="Gemini model for testing">
+            <option value="gemini-2.5-flash">gemini-2.5-flash (Recommended)</option>
+            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
+            <option value="gemini-3-flash-preview">gemini-3-flash-preview</option>
+          </select>
+          <select id="testMaxBatches" class="sort-select" title="Limit batches during testing">
+            <option value="1">Test 1 Batch (≤25 items)</option>
+            <option value="3">Test 3 Batches (≤75 items)</option>
+            <option value="0">All Batches</option>
+          </select>
+        </div>
+        <div id="pass2StatusMsg" style="margin-bottom:10px;"></div>
+        <div class="kpi-grid" style="margin-bottom:12px;">
+          <div class="kpi-card">
+            <span class="kpi-label">Deduped Unique Items</span>
+            <strong class="kpi-val">${tb.unique_items_after_dedup}</strong>
+            <span class="kpi-sub">${tb.dedup_saved_items} duplicate hit(s) skipped</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Batched API Calls</span>
+            <strong class="kpi-val">${tb.batch_count}</strong>
+            <span class="kpi-sub">Up to 25 items per single call</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Naive vs. Optimized Tokens</span>
+            <strong class="kpi-val">${tb.optimized_estimated_tokens.toLocaleString()}</strong>
+            <span class="kpi-sub">Down from ~${tb.naive_estimated_tokens.toLocaleString()} naive tokens</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Company Token Savings</span>
+            <strong class="kpi-val text-teal">${tb.token_savings_pct}%</strong>
+            <span class="kpi-sub">Via batching + dedup + ±75c windows</span>
+          </div>
+        </div>
+        <ul style="margin:0; padding-left:18px; font-size:12.5px;">
+          <li><strong>Zero Provenance Leakage:</strong> File names, paths, original segment IDs, and document headers are completely stripped; items use ephemeral IDs (<code>1..N</code>) mapped back locally.</li>
+          <li><strong>Active Client/Patent Scrubbing:</strong> Patent/application numbers (<code>[PAT_REF]</code>), company names (<code>[ORG]</code>), matter codes (<code>[MATTER_REF]</code>), URLs, and emails are redacted before leaving local memory.</li>
+          <li><strong>Tight Context Windows:</strong> Long patent claims are trimmed to ±75 characters around the flagged token so whole claims are never transmitted.</li>
+          <li><strong>Compact Wire Keys &amp; Local Patching:</strong> <code>i</code>=ephemeral id, <code>c</code>=category, <code>t</code>=flagged token, <code>s</code>=source snippet, <code>g</code>=target snippet. On genuine errors, Pass 2 returns only a minimal <code>["old","new"]</code> patch (~6 tokens), which is stitched locally into the full Trados Enterprise segment for one-click Copy.</li>
+        </ul>
+      </div>
+      <h4 style="margin:0 0 10px;">Inspect Actual Scrubbed Wire Batches (showing up to 3)</h4>
+      ${batchesHtml}
+    `;
+    wirePass2TestBtn();
+  }
+
+  function wirePass2TestBtn() {
+    const btn = el("testPass2Btn");
+    const msg = el("pass2StatusMsg");
+    if (!btn || !msg || !currentResult) return;
+    btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      const origLabel = btn.textContent;
+      btn.textContent = "Running Pass 2…";
+      const keyInput = el("testApiKeyInput");
+      const modelSel = el("testModelSelect");
+      const batchSel = el("testMaxBatches");
+      const bodyPayload = {
+        api_key: keyInput ? keyInput.value.trim() || null : null,
+        model: modelSel ? modelSel.value : null,
+        max_batches: batchSel && Number(batchSel.value) > 0 ? Number(batchSel.value) : null,
+      };
+      try {
+        const res = await fetch(`/api/pass2/${currentResult.run_id}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(bodyPayload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          msg.innerHTML = `<div class="gov-banner dct" style="margin:0;">🔒 Backend Enforced Block (HTTP ${res.status}): ${escapeHtml(data.detail)}</div>`;
+        } else {
+          if (data.updated_issues && data.updated_issues.length > 0) {
+            currentResult.issues = data.updated_issues;
+            const fpCount = data.updated_issues.filter((i) => i.ai_judgement === "false_positive").length;
+            const errCount = data.updated_issues.filter((i) => i.ai_judgement === "true_issue").length;
+            msg.innerHTML = `<div class="gov-banner pct" style="margin:0;">✓ ${escapeHtml(data.message)} — <strong>${errCount} true issue(s)</strong>, <strong>${fpCount} false positive(s)</strong>. Switch to any category tab to view AI verdicts &amp; patched suggestions!</div>`;
+          } else {
+            msg.innerHTML = `<div class="gov-banner pct" style="margin:0;">✓ ${escapeHtml(data.message)}</div>`;
+          }
+        }
+      } catch (err) {
+        msg.innerHTML = `<div class="gov-banner dct" style="margin:0;">Error: ${escapeHtml(err.message)}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origLabel;
+      }
+    });
+  }
+
+  searchInput.addEventListener("input", renderActiveTabContent);
+  sortSelect.addEventListener("change", renderActiveTabContent);
+
+  function updateExportXliffBtn() {
+    const count = Object.keys(stagedEdits).length;
+    if (count > 0) {
+      exportXliffBtn.classList.remove("hidden");
+      exportXliffBtn.textContent = `⬇ Updated XLIFF (${count})`;
+    } else {
+      exportXliffBtn.classList.add("hidden");
+    }
+  }
+
+  exportXliffBtn.addEventListener("click", async () => {
+    if (!currentResult) return;
+    const edits = Object.values(stagedEdits).map((e) => ({
+      file_name: e.file_name,
+      seg_id: e.seg_id,
+      old_target: e.old_target,
+      new_target: e.new_target,
+    }));
+    if (edits.length === 0) return;
+
+    exportXliffBtn.disabled = true;
+    exportXliffBtn.textContent = "Building Updated XLIFF…";
+    try {
+      const res = await fetch(`/api/export-xliff/${currentResult.run_id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ edits }),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || "Failed to export updated XLIFF");
+      }
+      const applied = res.headers.get("X-Applied-Count") || String(edits.length);
+      const skipped = res.headers.get("X-Skipped-Segments") || "";
+      const disp = res.headers.get("Content-Disposition") || "";
+      const m = disp.match(/filename="([^"]+)"/);
+      const fname = m ? m[1] : "QA_Updated.sdlxliff";
+
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fname;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+
+      if (skipped) {
+        alert(`Updated XLIFF downloaded (${applied} change(s) applied).\n\nNote: The following segment(s) contained complex inline tags and were skipped to keep XML 100% safe for Trados Enterprise:\n${skipped}`);
+      }
+    } catch (err) {
+      alert("Error: " + err.message);
+    } finally {
+      exportXliffBtn.disabled = false;
+      updateExportXliffBtn();
+    }
+  });
+
+  exportBtn.addEventListener("click", () => {
+    if (!currentResult) return;
+    window.location.href = `/api/export/${currentResult.run_id}`;
+  });
+
+  function escapeHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function highlightTokens(text, ruleHit) {
+    let safe = escapeHtml(text);
+    if (!ruleHit) return safe;
+    const tokens = ruleHit
+      .split("|")
+      .map((t) => t.trim())
+      .filter((t) => t.length >= 2 && t.length <= 40 && !t.includes("→"));
+    for (const tok of tokens) {
+      const escapedTok = escapeHtml(tok).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      try {
+        safe = safe.replace(new RegExp(escapedTok, "g"), `<mark class="hl">$&</mark>`);
+      } catch (_) {}
+    }
+    return safe;
+  }
+
+  initCategories();
+  updateJobTypeUI();
+})();

@@ -1,0 +1,7543 @@
+{
+  "provenance": {
+    "workbook_version": "2026-11-10-workbook-1",
+    "decisions_version": "2026-11-16-decisions-11",
+    "fallbacks_version": "2026-11-11-macro-fallbacks-1",
+    "note": "Read-only derived snapshot from rte-tagger/config for local Pass 1 false-positive suppression."
+  },
+  "equivalents": {
+    "### method": {
+      "ES": [
+        "método ###"
+      ],
+      "ANY": [
+        "metoda ###",
+        "método ###"
+      ],
+      "RO": [
+        "metoda ###"
+      ],
+      "SP": [
+        "método ###"
+      ]
+    },
+    "%": {
+      "BG": [
+        "%"
+      ],
+      "ANY": [
+        "%"
+      ],
+      "CS": [
+        "%"
+      ],
+      "DE": [
+        "%"
+      ],
+      "ET": [
+        "%"
+      ],
+      "ES": [
+        "%"
+      ],
+      "EL": [
+        "%"
+      ],
+      "IT": [
+        "%"
+      ],
+      "PL": [
+        "%"
+      ],
+      "PT": [
+        "%"
+      ],
+      "RO": [
+        "%"
+      ],
+      "SK": [
+        "%"
+      ],
+      "SR": [
+        "%"
+      ],
+      "TR": [
+        "%"
+      ],
+      "BR": [
+        "%"
+      ],
+      "IN": [
+        "%"
+      ],
+      "RU": [
+        "%"
+      ],
+      "TH": [
+        "%"
+      ],
+      "VI": [
+        "%"
+      ],
+      "FR": [
+        "%"
+      ],
+      "KA": [
+        "%"
+      ],
+      "SP": [
+        "%"
+      ],
+      "UK": [
+        "%"
+      ]
+    },
+    ".": {
+      "BG": [
+        "."
+      ],
+      "ANY": [
+        ",",
+        "."
+      ],
+      "CS": [
+        ","
+      ],
+      "DE": [
+        ","
+      ],
+      "ET": [
+        ","
+      ],
+      "ES": [
+        ","
+      ],
+      "EL": [
+        "."
+      ],
+      "FR": [
+        ","
+      ],
+      "IT": [
+        ","
+      ],
+      "PL": [
+        ","
+      ],
+      "PT": [
+        ","
+      ],
+      "RO": [
+        ","
+      ],
+      "SK": [
+        ","
+      ],
+      "SR": [
+        ","
+      ],
+      "TR": [
+        "."
+      ],
+      "BR": [
+        ","
+      ],
+      "IN": [
+        ","
+      ],
+      "TH": [
+        "."
+      ],
+      "KA": [
+        "."
+      ],
+      "AR": [
+        "."
+      ],
+      "RU": [
+        ","
+      ],
+      "SP": [
+        "."
+      ],
+      "UK": [
+        ","
+      ],
+      "VI": [
+        ","
+      ]
+    },
+    "acetone": {
+      "BG": [
+        "ацетон"
+      ],
+      "ANY": [
+        "Aceton",
+        "aceton",
+        "acetona",
+        "acetone",
+        "acetonă",
+        "acetón",
+        "aseton",
+        "atsetoon",
+        "axeton",
+        "ακετόνη",
+        "ацетон",
+        "ในอะซีโตน",
+        "აცეტონის"
+      ],
+      "CS": [
+        "aceton"
+      ],
+      "DE": [
+        "Aceton"
+      ],
+      "ET": [
+        "atsetoon"
+      ],
+      "ES": [
+        "acetona"
+      ],
+      "EL": [
+        "ακετόνη"
+      ],
+      "IT": [
+        "acetone"
+      ],
+      "PL": [
+        "aceton"
+      ],
+      "PT": [
+        "acetona"
+      ],
+      "RO": [
+        "acetonă"
+      ],
+      "SK": [
+        "acetón"
+      ],
+      "SR": [
+        "acetona"
+      ],
+      "TR": [
+        "aseton"
+      ],
+      "BR": [
+        "acetona"
+      ],
+      "IN": [
+        "aseton"
+      ],
+      "TH": [
+        "ในอะซีโตน"
+      ],
+      "AR": [
+        "acetone"
+      ],
+      "RU": [
+        "ацетон"
+      ],
+      "SP": [
+        "acetona"
+      ],
+      "UK": [
+        "ацетон"
+      ],
+      "KA": [
+        "აცეტონის"
+      ],
+      "VI": [
+        "axeton"
+      ]
+    },
+    "acetonitrile": {
+      "BG": [
+        "ацетонитрил"
+      ],
+      "ANY": [
+        "Acetonitril",
+        "acetonitril",
+        "acetonitrila",
+        "acetonitrile",
+        "acetonitrilo",
+        "acetonitryl",
+        "acétonitrile",
+        "asetonitril",
+        "atsetonitriil",
+        "axetonitril",
+        "ακετονιτρίλιο",
+        "Ацетонітрил",
+        "ацетонитрил",
+        "อะซิโทนไนไตรล์",
+        "აცეტონიტრილი"
+      ],
+      "CS": [
+        "acetonitril"
+      ],
+      "DE": [
+        "Acetonitril"
+      ],
+      "ET": [
+        "atsetonitriil"
+      ],
+      "ES": [
+        "acetonitrilo"
+      ],
+      "EL": [
+        "ακετονιτρίλιο"
+      ],
+      "IT": [
+        "acetonitrile"
+      ],
+      "PL": [
+        "acetonitryl"
+      ],
+      "PT": [
+        "acetonitrila"
+      ],
+      "RO": [
+        "acetonitril"
+      ],
+      "SK": [
+        "acetonitril"
+      ],
+      "SR": [
+        "acetonitril"
+      ],
+      "TR": [
+        "asetonitril"
+      ],
+      "BR": [
+        "acetonitrila"
+      ],
+      "IN": [
+        "asetonitril"
+      ],
+      "TH": [
+        "อะซิโทนไนไตรล์"
+      ],
+      "AR": [
+        "acetonitrile"
+      ],
+      "RU": [
+        "ацетонитрил"
+      ],
+      "SP": [
+        "acetonitrilo"
+      ],
+      "UK": [
+        "Ацетонітрил"
+      ],
+      "VI": [
+        "axetonitril"
+      ],
+      "FR": [
+        "acétonitrile"
+      ],
+      "KA": [
+        "აცეტონიტრილი"
+      ]
+    },
+    "and": {
+      "BG": [
+        "и"
+      ],
+      "ANY": [
+        "a",
+        "dan",
+        "e",
+        "i",
+        "ja",
+        "und",
+        "ve",
+        "và",
+        "y",
+        "și",
+        "και",
+        "и",
+        "та",
+        "และ",
+        "და"
+      ],
+      "CS": [
+        "a"
+      ],
+      "DE": [
+        "und"
+      ],
+      "ET": [
+        "ja"
+      ],
+      "ES": [
+        "y"
+      ],
+      "EL": [
+        "και"
+      ],
+      "IT": [
+        "e"
+      ],
+      "PL": [
+        "i"
+      ],
+      "PT": [
+        "e"
+      ],
+      "RO": [
+        "și"
+      ],
+      "SK": [
+        "a"
+      ],
+      "SR": [
+        "i"
+      ],
+      "TR": [
+        "ve"
+      ],
+      "BR": [
+        "e"
+      ],
+      "IN": [
+        "dan"
+      ],
+      "TH": [
+        "และ"
+      ],
+      "RU": [
+        "и"
+      ],
+      "SP": [
+        "y"
+      ],
+      "UK": [
+        "та"
+      ],
+      "VI": [
+        "và"
+      ],
+      "KA": [
+        "და"
+      ]
+    },
+    "app": {
+      "BG": [
+        "явен"
+      ],
+      "ANY": [
+        "ap",
+        "aparent",
+        "aparente",
+        "aparentă",
+        "app",
+        "apparente",
+        "görünen",
+        "näiv",
+        "pozorny",
+        "scheinbares",
+        "zjavný",
+        "zjevný",
+        "εμφανές",
+        "кажущийся",
+        "що здається",
+        "явен"
+      ],
+      "CS": [
+        "zjevný"
+      ],
+      "DE": [
+        "scheinbares"
+      ],
+      "ET": [
+        "näiv"
+      ],
+      "ES": [
+        "aparente"
+      ],
+      "EL": [
+        "εμφανές"
+      ],
+      "IT": [
+        "apparente"
+      ],
+      "PL": [
+        "pozorny"
+      ],
+      "PT": [
+        "aparent"
+      ],
+      "RO": [
+        "aparentă"
+      ],
+      "SK": [
+        "zjavný"
+      ],
+      "TR": [
+        "görünen"
+      ],
+      "BR": [
+        "aparent"
+      ],
+      "RU": [
+        "кажущийся"
+      ],
+      "SP": [
+        "ap",
+        "aparente"
+      ],
+      "UK": [
+        "що здається"
+      ],
+      "SR": [
+        "app"
+      ]
+    },
+    "base peak": {
+      "BG": [
+        "основен пик"
+      ],
+      "ANY": [
+        "Basispeak",
+        "baz tepe",
+        "osnovni vrh",
+        "picco di base",
+        "pico base",
+        "pico de base",
+        "picul de baza",
+        "pik bazowy",
+        "puncak dasar",
+        "põhipiik",
+        "základní pík",
+        "základný pík",
+        "βασικη κορυφη",
+        "основен пик",
+        "พีคที่สูงที่สุด"
+      ],
+      "CS": [
+        "základní pík"
+      ],
+      "DE": [
+        "Basispeak"
+      ],
+      "ET": [
+        "põhipiik"
+      ],
+      "ES": [
+        "pico base"
+      ],
+      "EL": [
+        "βασικη κορυφη"
+      ],
+      "IT": [
+        "picco di base"
+      ],
+      "PL": [
+        "pik bazowy"
+      ],
+      "PT": [
+        "pico base"
+      ],
+      "RO": [
+        "picul de baza"
+      ],
+      "SK": [
+        "základný pík"
+      ],
+      "SR": [
+        "osnovni vrh"
+      ],
+      "TR": [
+        "baz tepe"
+      ],
+      "BR": [
+        "pico base",
+        "pico de base"
+      ],
+      "IN": [
+        "puncak dasar"
+      ],
+      "SP": [
+        "pico base"
+      ],
+      "TH": [
+        "พีคที่สูงที่สุด"
+      ]
+    },
+    "br": {
+      "BG": [
+        "br"
+      ],
+      "ANY": [
+        "a",
+        "br",
+        "l",
+        "lai"
+      ],
+      "CS": [
+        "br"
+      ],
+      "DE": [
+        "br"
+      ],
+      "ET": [
+        "lai"
+      ],
+      "ES": [
+        "a"
+      ],
+      "EL": [
+        "br"
+      ],
+      "FR": [
+        "l"
+      ],
+      "IT": [
+        "br"
+      ],
+      "PL": [
+        "br"
+      ],
+      "PT": [
+        "l"
+      ],
+      "RO": [
+        "l"
+      ],
+      "SK": [
+        "br"
+      ],
+      "SR": [
+        "br"
+      ],
+      "TR": [
+        "br"
+      ],
+      "BR": [
+        "l"
+      ],
+      "IN": [
+        "br"
+      ],
+      "TH": [
+        "br"
+      ],
+      "KA": [
+        "br"
+      ],
+      "AR": [
+        "br"
+      ],
+      "RU": [
+        "br"
+      ],
+      "SP": [
+        "a"
+      ],
+      "UK": [
+        "br"
+      ],
+      "VI": [
+        "br"
+      ]
+    },
+    "br. s / brs / br.  s. / bs": {
+      "BG": [
+        "br.  s.",
+        "br. s",
+        "brs",
+        "bs"
+      ],
+      "ANY": [
+        "br.  s.",
+        "br. s",
+        "br. s / brs / br.  s. / bs",
+        "brs",
+        "bs",
+        "s a",
+        "s l",
+        "s large"
+      ],
+      "CS": [
+        "br.  s.",
+        "br. s",
+        "brs",
+        "bs"
+      ],
+      "DE": [
+        "br.  s.",
+        "br. s",
+        "br. s / brs / br.  s. / bs",
+        "brs",
+        "bs"
+      ],
+      "ET": [
+        "br.  s.",
+        "br. s",
+        "brs",
+        "bs"
+      ],
+      "ES": [
+        "s a"
+      ],
+      "EL": [
+        "br.  s.",
+        "br. s",
+        "brs",
+        "bs"
+      ],
+      "FR": [
+        "s large"
+      ],
+      "IT": [
+        "br.  s.",
+        "br. s",
+        "brs",
+        "bs"
+      ],
+      "PL": [
+        "br.  s.",
+        "br. s",
+        "brs",
+        "bs"
+      ],
+      "PT": [
+        "s l"
+      ],
+      "RO": [
+        "s l"
+      ],
+      "SK": [
+        "br.  s.",
+        "br. s",
+        "brs",
+        "bs"
+      ],
+      "SR": [
+        "br.  s.",
+        "br. s",
+        "brs",
+        "bs"
+      ],
+      "TR": [
+        "br.  s.",
+        "br. s",
+        "brs",
+        "bs"
+      ],
+      "BR": [
+        "s l"
+      ],
+      "IN": [
+        "br. s"
+      ],
+      "TH": [
+        "br. s"
+      ],
+      "KA": [
+        "br. s"
+      ],
+      "AR": [
+        "br.  s.",
+        "br. s",
+        "brs",
+        "bs"
+      ],
+      "RU": [
+        "br. s"
+      ],
+      "SP": [
+        "s a"
+      ],
+      "UK": [
+        "br. s"
+      ],
+      "VI": [
+        "br. s"
+      ]
+    },
+    "broad": {
+      "ET": [
+        "lai"
+      ],
+      "ANY": [
+        "ampio",
+        "ancho",
+        "breit",
+        "geniş",
+        "lai",
+        "larg",
+        "largo",
+        "lebar",
+        "rộng",
+        "szeroki",
+        "široki",
+        "široký",
+        "široký (broad)",
+        "ευρύ",
+        "широк",
+        "широкий",
+        "กว้าง",
+        "ფართო"
+      ],
+      "ES": [
+        "ancho"
+      ],
+      "EL": [
+        "ευρύ"
+      ],
+      "IT": [
+        "ampio"
+      ],
+      "PL": [
+        "szeroki"
+      ],
+      "PT": [
+        "largo"
+      ],
+      "RO": [
+        "larg"
+      ],
+      "SK": [
+        "široký"
+      ],
+      "SR": [
+        "široki"
+      ],
+      "TR": [
+        "geniş"
+      ],
+      "BR": [
+        "largo"
+      ],
+      "IN": [
+        "lebar"
+      ],
+      "RU": [
+        "широкий"
+      ],
+      "UK": [
+        "широкий"
+      ],
+      "BG": [
+        "широк"
+      ],
+      "CS": [
+        "široký (broad)"
+      ],
+      "DE": [
+        "breit"
+      ],
+      "KA": [
+        "ფართო"
+      ],
+      "TH": [
+        "กว้าง"
+      ],
+      "VI": [
+        "rộng"
+      ]
+    },
+    "calc'd / calc. (calculated)": {
+      "BG": [
+        "изчислено"
+      ],
+      "ANY": [
+        "arvutatud",
+        "arvutatud*",
+        "berechnet",
+        "calcolato",
+        "calculado",
+        "calculat",
+        "hesaplanan",
+        "izračunato",
+        "obliczono",
+        "terhitung",
+        "vypočteno",
+        "vypočítané",
+        "υπολογισμένη",
+        "изчислено",
+        "рассчитаный",
+        "ที่ถูกคำนวณ"
+      ],
+      "CS": [
+        "vypočteno"
+      ],
+      "DE": [
+        "berechnet"
+      ],
+      "ET": [
+        "arvutatud",
+        "arvutatud*"
+      ],
+      "ES": [
+        "calculado"
+      ],
+      "EL": [
+        "υπολογισμένη"
+      ],
+      "IT": [
+        "calcolato"
+      ],
+      "PL": [
+        "obliczono"
+      ],
+      "PT": [
+        "calculado"
+      ],
+      "RO": [
+        "calculat"
+      ],
+      "SK": [
+        "vypočítané"
+      ],
+      "SR": [
+        "izračunato"
+      ],
+      "TR": [
+        "hesaplanan"
+      ],
+      "BR": [
+        "calculado"
+      ],
+      "TH": [
+        "ที่ถูกคำนวณ"
+      ],
+      "IN": [
+        "terhitung"
+      ],
+      "RU": [
+        "рассчитаный"
+      ]
+    },
+    "calc'd for / calc. for (calculated for)": {
+      "BG": [
+        "изчислено за"
+      ],
+      "ANY": [
+        "arvutatud ### jaoks*",
+        "berechnet für",
+        "calcd para",
+        "calcolato per",
+        "calculado para",
+        "calculat pentru",
+        "dihitung untuk",
+        "izračunato za",
+        "obliczono dla",
+        "vypočteno pro",
+        "vypočítané pre",
+        "yönelik hesaplanan",
+        "υπολογισμένη για",
+        "изчислено за",
+        "рассч. для",
+        "розраховане для"
+      ],
+      "CS": [
+        "vypočteno pro"
+      ],
+      "DE": [
+        "berechnet für"
+      ],
+      "ET": [
+        "arvutatud ### jaoks*"
+      ],
+      "ES": [
+        "calculado para"
+      ],
+      "EL": [
+        "υπολογισμένη για"
+      ],
+      "IT": [
+        "calcolato per"
+      ],
+      "PL": [
+        "obliczono dla"
+      ],
+      "PT": [
+        "calculado para"
+      ],
+      "RO": [
+        "calculat pentru"
+      ],
+      "SK": [
+        "vypočítané pre"
+      ],
+      "SR": [
+        "izračunato za"
+      ],
+      "TR": [
+        "yönelik hesaplanan"
+      ],
+      "BR": [
+        "calcd para",
+        "calculado para"
+      ],
+      "IN": [
+        "dihitung untuk"
+      ],
+      "RU": [
+        "рассч. для"
+      ],
+      "SP": [
+        "calculado para"
+      ],
+      "UK": [
+        "розраховане для"
+      ]
+    },
+    "calculated": {
+      "VI": [
+        "tính được"
+      ],
+      "ANY": [
+        "tính được"
+      ]
+    },
+    "cdcl3": {
+      "BG": [
+        "CDCl3"
+      ],
+      "ANY": [
+        "CDCl3"
+      ],
+      "CS": [
+        "CDCl3"
+      ],
+      "DE": [
+        "CDCl3"
+      ],
+      "ET": [
+        "CDCl3"
+      ],
+      "ES": [
+        "CDCl3"
+      ],
+      "EL": [
+        "CDCl3"
+      ],
+      "FR": [
+        "CDCl3"
+      ],
+      "IT": [
+        "CDCl3"
+      ],
+      "PL": [
+        "CDCl3"
+      ],
+      "PT": [
+        "CDCl3"
+      ],
+      "RO": [
+        "CDCl3"
+      ],
+      "SK": [
+        "CDCl3"
+      ],
+      "SR": [
+        "CDCl3"
+      ],
+      "TR": [
+        "CDCl3"
+      ],
+      "BR": [
+        "CDCl3"
+      ],
+      "IN": [
+        "CDCl3"
+      ],
+      "TH": [
+        "CDCl3"
+      ],
+      "KA": [
+        "CDCl3"
+      ],
+      "AR": [
+        "CDCl3"
+      ],
+      "RU": [
+        "CDCl3"
+      ],
+      "SP": [
+        "CDCl3"
+      ],
+      "UK": [
+        "CDCl3"
+      ],
+      "VI": [
+        "CDCl3"
+      ]
+    },
+    "chloroform": {
+      "BG": [
+        "хлорoформ"
+      ],
+      "ANY": [
+        "Chloroform",
+        "Chloroforme",
+        "chloroform",
+        "cloroform",
+        "cloroformio",
+        "cloroformo",
+        "clorofórmio",
+        "hloroform",
+        "kloroform",
+        "χλωροφόρμιο",
+        "хлорoформ",
+        "хлороформ",
+        "คลอโรฟอร์ม",
+        "ქლოროფორმს"
+      ],
+      "CS": [
+        "chloroform"
+      ],
+      "DE": [
+        "Chloroform"
+      ],
+      "ET": [
+        "kloroform"
+      ],
+      "ES": [
+        "cloroformo"
+      ],
+      "EL": [
+        "χλωροφόρμιο"
+      ],
+      "FR": [
+        "Chloroforme"
+      ],
+      "IT": [
+        "cloroformio"
+      ],
+      "PL": [
+        "chloroform"
+      ],
+      "PT": [
+        "clorofórmio"
+      ],
+      "RO": [
+        "cloroform"
+      ],
+      "SK": [
+        "chloroform"
+      ],
+      "SR": [
+        "hloroform"
+      ],
+      "TR": [
+        "kloroform"
+      ],
+      "BR": [
+        "clorofórmio"
+      ],
+      "IN": [
+        "kloroform"
+      ],
+      "TH": [
+        "คลอโรฟอร์ม"
+      ],
+      "KA": [
+        "ქლოროფორმს"
+      ],
+      "AR": [
+        "chloroform"
+      ],
+      "RU": [
+        "хлороформ"
+      ],
+      "SP": [
+        "cloroformo"
+      ],
+      "UK": [
+        "хлороформ"
+      ],
+      "VI": [
+        "cloroform"
+      ]
+    },
+    "comp no.": {
+      "PT": [
+        "comp no."
+      ],
+      "ANY": [
+        "Comp n.º",
+        "No. de Comp",
+        "bileşik no.",
+        "comp no.",
+        "compus nr.",
+        "jedinj . br.",
+        "Соед. №",
+        "สปก. เลขที่",
+        "№ сполуки"
+      ],
+      "RO": [
+        "compus nr."
+      ],
+      "SR": [
+        "jedinj . br."
+      ],
+      "TR": [
+        "bileşik no."
+      ],
+      "BR": [
+        "No. de Comp",
+        "comp no."
+      ],
+      "RU": [
+        "Соед. №"
+      ],
+      "SP": [
+        "Comp n.º"
+      ],
+      "TH": [
+        "สปก. เลขที่"
+      ],
+      "UK": [
+        "№ сполуки"
+      ]
+    },
+    "d": {
+      "BG": [
+        "d"
+      ],
+      "ANY": [
+        "d"
+      ],
+      "CS": [
+        "d"
+      ],
+      "DE": [
+        "d"
+      ],
+      "ET": [
+        "d"
+      ],
+      "ES": [
+        "d"
+      ],
+      "EL": [
+        "d"
+      ],
+      "FR": [
+        "d"
+      ],
+      "IT": [
+        "d"
+      ],
+      "PL": [
+        "d"
+      ],
+      "PT": [
+        "d"
+      ],
+      "RO": [
+        "d"
+      ],
+      "SK": [
+        "d"
+      ],
+      "SR": [
+        "d"
+      ],
+      "TR": [
+        "d"
+      ],
+      "BR": [
+        "d"
+      ],
+      "IN": [
+        "d"
+      ],
+      "TH": [
+        "d"
+      ],
+      "KA": [
+        "d"
+      ],
+      "AR": [
+        "d"
+      ],
+      "RU": [
+        "d"
+      ],
+      "SP": [
+        "d"
+      ],
+      "UK": [
+        "d"
+      ],
+      "VI": [
+        "d"
+      ]
+    },
+    "dd": {
+      "BG": [
+        "dd"
+      ],
+      "ANY": [
+        "dd"
+      ],
+      "CS": [
+        "dd"
+      ],
+      "DE": [
+        "dd"
+      ],
+      "ET": [
+        "dd"
+      ],
+      "ES": [
+        "dd"
+      ],
+      "EL": [
+        "dd"
+      ],
+      "FR": [
+        "dd"
+      ],
+      "IT": [
+        "dd"
+      ],
+      "PL": [
+        "dd"
+      ],
+      "PT": [
+        "dd"
+      ],
+      "RO": [
+        "dd"
+      ],
+      "SK": [
+        "dd"
+      ],
+      "SR": [
+        "dd"
+      ],
+      "TR": [
+        "dd"
+      ],
+      "BR": [
+        "dd"
+      ],
+      "IN": [
+        "dd"
+      ],
+      "TH": [
+        "dd"
+      ],
+      "KA": [
+        "dd"
+      ],
+      "AR": [
+        "dd"
+      ],
+      "RU": [
+        "dd"
+      ],
+      "SP": [
+        "dd"
+      ],
+      "UK": [
+        "dd"
+      ],
+      "VI": [
+        "dd"
+      ]
+    },
+    "delta": {
+      "CS": [
+        "delta"
+      ],
+      "ANY": [
+        "delta",
+        "deltat",
+        "Δέλτα",
+        "дельта",
+        "เดลต้า"
+      ],
+      "ET": [
+        "deltat"
+      ],
+      "ES": [
+        "delta"
+      ],
+      "EL": [
+        "Δέλτα"
+      ],
+      "IT": [
+        "delta"
+      ],
+      "PL": [
+        "delta"
+      ],
+      "PT": [
+        "delta"
+      ],
+      "RO": [
+        "delta"
+      ],
+      "SK": [
+        "delta"
+      ],
+      "SR": [
+        "delta"
+      ],
+      "TR": [
+        "delta"
+      ],
+      "BR": [
+        "delta"
+      ],
+      "TH": [
+        "เดลต้า"
+      ],
+      "RU": [
+        "дельта"
+      ]
+    },
+    "dimethyl sulfoxide": {
+      "BG": [
+        "диметилсулфоксид"
+      ],
+      "ANY": [
+        "Dimethylsulfoxid",
+        "Dimethylsulfoxide",
+        "dimethylsulfoxid",
+        "dimetil sulfoksida",
+        "dimetilsolfossido",
+        "dimetilsulfoksid",
+        "dimetilsulfoxid",
+        "dimetilsulfóxido",
+        "dimetilsülfoksit",
+        "dimetyl sulfoxit",
+        "dimetylosulfotlenek",
+        "dimetylsulfoxid",
+        "dimetüülsulfoksiid",
+        "diméthyl sulfoxide",
+        "διμεθυλοσουλφοξείδιο",
+        "диметилсулфоксид",
+        "диметилсульфоксид",
+        "ไดเมทิลซัลฟอกไซด์"
+      ],
+      "CS": [
+        "dimethylsulfoxid"
+      ],
+      "DE": [
+        "Dimethylsulfoxid"
+      ],
+      "ET": [
+        "dimetüülsulfoksiid"
+      ],
+      "ES": [
+        "dimetilsulfóxido"
+      ],
+      "EL": [
+        "διμεθυλοσουλφοξείδιο"
+      ],
+      "IT": [
+        "dimetilsolfossido"
+      ],
+      "PL": [
+        "dimetylosulfotlenek"
+      ],
+      "PT": [
+        "dimetilsulfóxido"
+      ],
+      "RO": [
+        "dimetilsulfoxid"
+      ],
+      "SK": [
+        "dimetylsulfoxid"
+      ],
+      "SR": [
+        "dimetilsulfoksid"
+      ],
+      "TR": [
+        "dimetilsülfoksit"
+      ],
+      "BR": [
+        "dimetilsulfóxido"
+      ],
+      "IN": [
+        "dimetil sulfoksida"
+      ],
+      "TH": [
+        "ไดเมทิลซัลฟอกไซด์"
+      ],
+      "AR": [
+        "Dimethylsulfoxide"
+      ],
+      "RU": [
+        "диметилсульфоксид"
+      ],
+      "SP": [
+        "dimetilsulfóxido"
+      ],
+      "UK": [
+        "диметилсульфоксид"
+      ],
+      "FR": [
+        "diméthyl sulfoxide"
+      ],
+      "VI": [
+        "dimetyl sulfoxit"
+      ]
+    },
+    "dmso": {
+      "BG": [
+        "DMSO"
+      ],
+      "ANY": [
+        "DMSO"
+      ],
+      "CS": [
+        "DMSO"
+      ],
+      "DE": [
+        "DMSO"
+      ],
+      "ET": [
+        "DMSO"
+      ],
+      "ES": [
+        "DMSO"
+      ],
+      "EL": [
+        "DMSO"
+      ],
+      "FR": [
+        "DMSO"
+      ],
+      "IT": [
+        "DMSO"
+      ],
+      "PL": [
+        "DMSO"
+      ],
+      "PT": [
+        "DMSO"
+      ],
+      "RO": [
+        "DMSO"
+      ],
+      "SK": [
+        "DMSO"
+      ],
+      "SR": [
+        "DMSO"
+      ],
+      "TR": [
+        "DMSO"
+      ],
+      "BR": [
+        "DMSO"
+      ],
+      "IN": [
+        "DMSO"
+      ],
+      "TH": [
+        "DMSO"
+      ],
+      "KA": [
+        "DMSO"
+      ],
+      "AR": [
+        "DMSO"
+      ],
+      "RU": [
+        "DMSO"
+      ],
+      "SP": [
+        "DMSO"
+      ],
+      "UK": [
+        "DMSO"
+      ],
+      "VI": [
+        "DMSO"
+      ]
+    },
+    "dna": {
+      "PT": [
+        "ADN"
+      ],
+      "ANY": [
+        "ADN",
+        "DNA",
+        "DNK",
+        "ДНК"
+      ],
+      "RO": [
+        "ADN"
+      ],
+      "SR": [
+        "DNK"
+      ],
+      "TR": [
+        "DNA"
+      ],
+      "BR": [
+        "DNA"
+      ],
+      "RU": [
+        "ДНК"
+      ],
+      "BG": [
+        "DNA"
+      ],
+      "CS": [
+        "DNA"
+      ],
+      "DE": [
+        "DNA"
+      ],
+      "EL": [
+        "DNA"
+      ],
+      "ES": [
+        "ADN"
+      ],
+      "ET": [
+        "DNA"
+      ],
+      "IN": [
+        "DNA"
+      ],
+      "IT": [
+        "DNA"
+      ],
+      "PL": [
+        "DNA"
+      ],
+      "SK": [
+        "DNA"
+      ],
+      "TH": [
+        "DNA"
+      ],
+      "VI": [
+        "ADN"
+      ],
+      "SP": [
+        "ADN"
+      ],
+      "UK": [
+        "ДНК"
+      ]
+    },
+    "drop": {
+      "BG": [
+        "капка"
+      ],
+      "ANY": [
+        "Tropfen",
+        "damla",
+        "giọt",
+        "goccia",
+        "gota",
+        "gotas de",
+        "goutte",
+        "kap",
+        "kapka",
+        "kropla",
+        "kvapka",
+        "picătură",
+        "tilk",
+        "σταγόνα",
+        "капка"
+      ],
+      "CS": [
+        "kapka"
+      ],
+      "DE": [
+        "Tropfen"
+      ],
+      "ET": [
+        "tilk"
+      ],
+      "ES": [
+        "gota"
+      ],
+      "EL": [
+        "σταγόνα"
+      ],
+      "FR": [
+        "goutte"
+      ],
+      "IT": [
+        "goccia"
+      ],
+      "PL": [
+        "kropla"
+      ],
+      "PT": [
+        "gota"
+      ],
+      "RO": [
+        "picătură"
+      ],
+      "SK": [
+        "kvapka"
+      ],
+      "SR": [
+        "kap"
+      ],
+      "TR": [
+        "damla"
+      ],
+      "BR": [
+        "gota"
+      ],
+      "SP": [
+        "gotas de"
+      ],
+      "VI": [
+        "giọt"
+      ]
+    },
+    "dt": {
+      "BG": [
+        "dt"
+      ],
+      "ANY": [
+        "dt"
+      ],
+      "CS": [
+        "dt"
+      ],
+      "DE": [
+        "dt"
+      ],
+      "ET": [
+        "dt"
+      ],
+      "ES": [
+        "dt"
+      ],
+      "EL": [
+        "dt"
+      ],
+      "FR": [
+        "dt"
+      ],
+      "IT": [
+        "dt"
+      ],
+      "PL": [
+        "dt"
+      ],
+      "PT": [
+        "dt"
+      ],
+      "RO": [
+        "dt"
+      ],
+      "SK": [
+        "dt"
+      ],
+      "SR": [
+        "dt"
+      ],
+      "TR": [
+        "dt"
+      ],
+      "BR": [
+        "dt"
+      ],
+      "IN": [
+        "dt"
+      ],
+      "TH": [
+        "dt"
+      ],
+      "KA": [
+        "dt"
+      ],
+      "AR": [
+        "dt"
+      ],
+      "RU": [
+        "dt"
+      ],
+      "SP": [
+        "dt"
+      ],
+      "UK": [
+        "dt"
+      ],
+      "VI": [
+        "dt"
+      ]
+    },
+    "e.g.": {
+      "BG": [
+        "например"
+      ],
+      "ANY": [
+        "ad es.",
+        "de ex.",
+        "napr.",
+        "např.",
+        "np.",
+        "npr.",
+        "näiteks",
+        "p. ej.",
+        "p.ej.",
+        "p.ex.",
+        "z.B.",
+        "örneğin",
+        "π.χ.",
+        "например"
+      ],
+      "CS": [
+        "např."
+      ],
+      "DE": [
+        "z.B."
+      ],
+      "ET": [
+        "näiteks"
+      ],
+      "ES": [
+        "p. ej."
+      ],
+      "EL": [
+        "π.χ."
+      ],
+      "IT": [
+        "ad es."
+      ],
+      "PL": [
+        "np."
+      ],
+      "PT": [
+        "p.ej."
+      ],
+      "RO": [
+        "de ex."
+      ],
+      "SK": [
+        "napr."
+      ],
+      "SR": [
+        "npr."
+      ],
+      "TR": [
+        "örneğin"
+      ],
+      "BR": [
+        "p.ex."
+      ],
+      "SP": [
+        "p.ej."
+      ]
+    },
+    "exact mass": {
+      "BG": [
+        "точна маса"
+      ],
+      "ANY": [
+        "Khối Lượng Chính Xác",
+        "dokładna masa",
+        "genaue Masse",
+        "kesin kütle",
+        "masa exacta",
+        "masa exactă",
+        "massa esatta",
+        "massa exacta",
+        "massa exata",
+        "massa tepat",
+        "presná hmotnosť",
+        "přesná hmota",
+        "tačna masa",
+        "täpne mass",
+        "ακριβης μαζα",
+        "Точная масса",
+        "точна маса",
+        "น้ำหนักมวลที่แน่นอน"
+      ],
+      "CS": [
+        "přesná hmota"
+      ],
+      "DE": [
+        "genaue Masse"
+      ],
+      "ET": [
+        "täpne mass"
+      ],
+      "ES": [
+        "masa exacta"
+      ],
+      "EL": [
+        "ακριβης μαζα"
+      ],
+      "IT": [
+        "massa esatta"
+      ],
+      "PL": [
+        "dokładna masa"
+      ],
+      "PT": [
+        "massa exacta"
+      ],
+      "RO": [
+        "masa exactă"
+      ],
+      "SK": [
+        "presná hmotnosť"
+      ],
+      "SR": [
+        "tačna masa"
+      ],
+      "TR": [
+        "kesin kütle"
+      ],
+      "BR": [
+        "massa exacta",
+        "massa exata"
+      ],
+      "IN": [
+        "massa tepat"
+      ],
+      "TH": [
+        "น้ำหนักมวลที่แน่นอน"
+      ],
+      "RU": [
+        "Точная масса"
+      ],
+      "SP": [
+        "masa exacta"
+      ],
+      "VI": [
+        "Khối Lượng Chính Xác"
+      ],
+      "UK": [
+        "точна маса"
+      ]
+    },
+    "found": {
+      "BG": [
+        "намерени"
+      ],
+      "ANY": [
+        "Trouvé",
+        "bulunan",
+        "ditemukan",
+        "encontrado",
+        "eυρεθείσα",
+        "gefunden",
+        "găsit",
+        "leitud",
+        "nalezeno",
+        "observado",
+        "pronađeno",
+        "stwierdzono",
+        "trovato",
+        "zistené",
+        "визначене значення",
+        "найденное значение",
+        "намерени",
+        "พบ",
+        "აღმოჩენილია"
+      ],
+      "CS": [
+        "nalezeno"
+      ],
+      "DE": [
+        "gefunden"
+      ],
+      "ET": [
+        "leitud"
+      ],
+      "ES": [
+        "encontrado",
+        "observado"
+      ],
+      "EL": [
+        "eυρεθείσα"
+      ],
+      "IT": [
+        "trovato"
+      ],
+      "PL": [
+        "stwierdzono"
+      ],
+      "PT": [
+        "encontrado"
+      ],
+      "RO": [
+        "găsit"
+      ],
+      "SK": [
+        "zistené"
+      ],
+      "SR": [
+        "pronađeno"
+      ],
+      "TR": [
+        "bulunan"
+      ],
+      "BR": [
+        "encontrado"
+      ],
+      "IN": [
+        "ditemukan"
+      ],
+      "RU": [
+        "найденное значение"
+      ],
+      "SP": [
+        "observado"
+      ],
+      "FR": [
+        "Trouvé"
+      ],
+      "KA": [
+        "აღმოჩენილია"
+      ],
+      "TH": [
+        "พบ"
+      ],
+      "UK": [
+        "визначене значення"
+      ]
+    },
+    "g": {
+      "BG": [
+        "g"
+      ],
+      "ANY": [
+        "g",
+        "г",
+        "กรัม"
+      ],
+      "CS": [
+        "g"
+      ],
+      "DE": [
+        "g"
+      ],
+      "ET": [
+        "g"
+      ],
+      "ES": [
+        "g"
+      ],
+      "EL": [
+        "g"
+      ],
+      "IT": [
+        "g"
+      ],
+      "PL": [
+        "g"
+      ],
+      "PT": [
+        "g"
+      ],
+      "RO": [
+        "g"
+      ],
+      "SK": [
+        "g"
+      ],
+      "SR": [
+        "g"
+      ],
+      "TR": [
+        "g"
+      ],
+      "BR": [
+        "g"
+      ],
+      "TH": [
+        "กรัม"
+      ],
+      "FR": [
+        "g"
+      ],
+      "IN": [
+        "g"
+      ],
+      "RU": [
+        "г"
+      ],
+      "UK": [
+        "г"
+      ],
+      "VI": [
+        "g"
+      ],
+      "KA": [
+        "g"
+      ],
+      "SP": [
+        "g"
+      ]
+    },
+    "hz": {
+      "BG": [
+        "Hz"
+      ],
+      "ANY": [
+        "Hz",
+        "Гц",
+        "เฮิรตซ์",
+        "ჰც"
+      ],
+      "CS": [
+        "Hz"
+      ],
+      "DE": [
+        "Hz"
+      ],
+      "ET": [
+        "Hz"
+      ],
+      "ES": [
+        "Hz"
+      ],
+      "EL": [
+        "Hz"
+      ],
+      "FR": [
+        "Hz"
+      ],
+      "IT": [
+        "Hz"
+      ],
+      "PL": [
+        "Hz"
+      ],
+      "PT": [
+        "Hz"
+      ],
+      "RO": [
+        "Hz"
+      ],
+      "SK": [
+        "Hz"
+      ],
+      "SR": [
+        "Hz"
+      ],
+      "TR": [
+        "Hz"
+      ],
+      "BR": [
+        "Hz"
+      ],
+      "IN": [
+        "Hz"
+      ],
+      "TH": [
+        "เฮิรตซ์"
+      ],
+      "KA": [
+        "ჰც"
+      ],
+      "AR": [
+        "Hz"
+      ],
+      "RU": [
+        "Гц"
+      ],
+      "SP": [
+        "Hz"
+      ],
+      "UK": [
+        "Гц"
+      ],
+      "VI": [
+        "Hz"
+      ]
+    },
+    "in ppm": {
+      "BG": [
+        "в ppm"
+      ],
+      "ANY": [
+        "em ppm",
+        "en ppm",
+        "in ppm",
+        "ppm cinsinden",
+        "ppm-des",
+        "u ppm",
+        "v ppm",
+        "w ppm",
+        "în ppm",
+        "σε ppm",
+        "в ppm",
+        "მწ–ში"
+      ],
+      "CS": [
+        "v ppm"
+      ],
+      "DE": [
+        "in ppm"
+      ],
+      "ET": [
+        "ppm-des"
+      ],
+      "ES": [
+        "en ppm"
+      ],
+      "EL": [
+        "σε ppm"
+      ],
+      "IT": [
+        "in ppm"
+      ],
+      "PL": [
+        "w ppm"
+      ],
+      "PT": [
+        "em ppm"
+      ],
+      "RO": [
+        "în ppm"
+      ],
+      "SK": [
+        "v ppm"
+      ],
+      "SR": [
+        "u ppm"
+      ],
+      "TR": [
+        "ppm cinsinden"
+      ],
+      "BR": [
+        "em ppm"
+      ],
+      "IN": [
+        "en ppm"
+      ],
+      "RU": [
+        "в ppm"
+      ],
+      "UK": [
+        "в ppm"
+      ],
+      "KA": [
+        "მწ–ში"
+      ]
+    },
+    "isomer": {
+      "BG": [
+        "изомер"
+      ],
+      "ANY": [
+        "Isomer",
+        "isomeer",
+        "isomer",
+        "isomero",
+        "isómero",
+        "isômero",
+        "izomer",
+        "izomér",
+        "iσομερέσ",
+        "đồng phân",
+        "изомер",
+        "ізомер",
+        "ไอโซเมอร์"
+      ],
+      "CS": [
+        "isomer"
+      ],
+      "DE": [
+        "Isomer"
+      ],
+      "ET": [
+        "isomeer"
+      ],
+      "ES": [
+        "isómero"
+      ],
+      "EL": [
+        "iσομερέσ"
+      ],
+      "IT": [
+        "isomero"
+      ],
+      "PL": [
+        "izomer"
+      ],
+      "PT": [
+        "isômero"
+      ],
+      "RO": [
+        "izomer"
+      ],
+      "SK": [
+        "izomér"
+      ],
+      "SR": [
+        "izomer"
+      ],
+      "TR": [
+        "izomer"
+      ],
+      "BR": [
+        "isômero"
+      ],
+      "IN": [
+        "isomer"
+      ],
+      "RU": [
+        "изомер"
+      ],
+      "SP": [
+        "isómero"
+      ],
+      "UK": [
+        "ізомер"
+      ],
+      "VI": [
+        "đồng phân"
+      ],
+      "TH": [
+        "ไอโซเมอร์"
+      ]
+    },
+    "j": {
+      "BG": [
+        "J"
+      ],
+      "ANY": [
+        "J"
+      ],
+      "CS": [
+        "J"
+      ],
+      "DE": [
+        "J"
+      ],
+      "ET": [
+        "J"
+      ],
+      "ES": [
+        "J"
+      ],
+      "EL": [
+        "J"
+      ],
+      "FR": [
+        "J"
+      ],
+      "IT": [
+        "J"
+      ],
+      "PL": [
+        "J"
+      ],
+      "PT": [
+        "J"
+      ],
+      "RO": [
+        "J"
+      ],
+      "SK": [
+        "J"
+      ],
+      "SR": [
+        "J"
+      ],
+      "TR": [
+        "J"
+      ],
+      "BR": [
+        "J"
+      ],
+      "IN": [
+        "J"
+      ],
+      "TH": [
+        "J"
+      ],
+      "KA": [
+        "J"
+      ],
+      "AR": [
+        "J"
+      ],
+      "RU": [
+        "J"
+      ],
+      "SP": [
+        "J"
+      ],
+      "UK": [
+        "J"
+      ],
+      "VI": [
+        "J"
+      ]
+    },
+    "lcms": {
+      "BG": [
+        "LCMS"
+      ],
+      "ANY": [
+        "LCMS"
+      ],
+      "CS": [
+        "LCMS"
+      ],
+      "DE": [
+        "LCMS"
+      ],
+      "ET": [
+        "LCMS"
+      ],
+      "ES": [
+        "LCMS"
+      ],
+      "EL": [
+        "LCMS"
+      ],
+      "IT": [
+        "LCMS"
+      ],
+      "PL": [
+        "LCMS"
+      ],
+      "PT": [
+        "LCMS"
+      ],
+      "RO": [
+        "LCMS"
+      ],
+      "SK": [
+        "LCMS"
+      ],
+      "SR": [
+        "LCMS"
+      ],
+      "TR": [
+        "LCMS"
+      ],
+      "BR": [
+        "LCMS"
+      ],
+      "IN": [
+        "LCMS"
+      ],
+      "SP": [
+        "LCMS"
+      ],
+      "FR": [
+        "LCMS"
+      ],
+      "RU": [
+        "LCMS"
+      ],
+      "TH": [
+        "LCMS"
+      ],
+      "UK": [
+        "LCMS"
+      ],
+      "VI": [
+        "LCMS"
+      ]
+    },
+    "m": {
+      "BG": [
+        "m"
+      ],
+      "ANY": [
+        "m"
+      ],
+      "CS": [
+        "m"
+      ],
+      "DE": [
+        "m"
+      ],
+      "ET": [
+        "m"
+      ],
+      "ES": [
+        "m"
+      ],
+      "EL": [
+        "m"
+      ],
+      "FR": [
+        "m"
+      ],
+      "IT": [
+        "m"
+      ],
+      "PL": [
+        "m"
+      ],
+      "PT": [
+        "m"
+      ],
+      "RO": [
+        "m"
+      ],
+      "SK": [
+        "m"
+      ],
+      "SR": [
+        "m"
+      ],
+      "TR": [
+        "m"
+      ],
+      "BR": [
+        "m"
+      ],
+      "IN": [
+        "m"
+      ],
+      "TH": [
+        "m"
+      ],
+      "KA": [
+        "m"
+      ],
+      "AR": [
+        "m"
+      ],
+      "RU": [
+        "m"
+      ],
+      "SP": [
+        "m"
+      ],
+      "UK": [
+        "m"
+      ],
+      "VI": [
+        "m"
+      ]
+    },
+    "m/z": {
+      "BG": [
+        "m",
+        "z"
+      ],
+      "ANY": [
+        "m",
+        "m/z",
+        "z",
+        "заряд",
+        "маса",
+        "масса",
+        "მასა",
+        "მუხტი"
+      ],
+      "CS": [
+        "m",
+        "z"
+      ],
+      "DE": [
+        "m",
+        "z"
+      ],
+      "ET": [
+        "m",
+        "z"
+      ],
+      "ES": [
+        "m",
+        "z"
+      ],
+      "EL": [
+        "m",
+        "z"
+      ],
+      "IT": [
+        "m",
+        "z"
+      ],
+      "PL": [
+        "m",
+        "z"
+      ],
+      "PT": [
+        "m",
+        "z"
+      ],
+      "RO": [
+        "m",
+        "z"
+      ],
+      "SK": [
+        "m",
+        "z"
+      ],
+      "SR": [
+        "m",
+        "z"
+      ],
+      "TR": [
+        "m",
+        "z"
+      ],
+      "BR": [
+        "m",
+        "z"
+      ],
+      "IN": [
+        "m",
+        "z"
+      ],
+      "KA": [
+        "მასა",
+        "მუხტი"
+      ],
+      "RU": [
+        "заряд",
+        "масса"
+      ],
+      "SP": [
+        "m",
+        "z"
+      ],
+      "UK": [
+        "заряд",
+        "маса"
+      ],
+      "VI": [
+        "m",
+        "z"
+      ],
+      "FR": [
+        "m/z"
+      ],
+      "TH": [
+        "m/z"
+      ]
+    },
+    "major": {
+      "BG": [
+        "основен"
+      ],
+      "ANY": [
+        "Haupt",
+        "chính",
+        "główny",
+        "maggiore",
+        "maior",
+        "major",
+        "majoritní",
+        "majoritný",
+        "mayoritario",
+        "peamine",
+        "utama",
+        "značajni",
+        "μείζον",
+        "основен",
+        "основний",
+        "หลัก"
+      ],
+      "CS": [
+        "majoritní"
+      ],
+      "DE": [
+        "Haupt"
+      ],
+      "ET": [
+        "peamine"
+      ],
+      "ES": [
+        "mayoritario"
+      ],
+      "EL": [
+        "μείζον"
+      ],
+      "IT": [
+        "maggiore"
+      ],
+      "PL": [
+        "główny"
+      ],
+      "PT": [
+        "maior"
+      ],
+      "RO": [
+        "major"
+      ],
+      "SK": [
+        "majoritný"
+      ],
+      "SR": [
+        "značajni"
+      ],
+      "TR": [
+        "major"
+      ],
+      "BR": [
+        "maior"
+      ],
+      "TH": [
+        "หลัก"
+      ],
+      "SP": [
+        "mayoritario"
+      ],
+      "UK": [
+        "основний"
+      ],
+      "VI": [
+        "chính"
+      ],
+      "IN": [
+        "utama"
+      ]
+    },
+    "major diastereoisomer": {
+      "PT": [
+        "diastereoisómero menor"
+      ],
+      "ANY": [
+        "Chất đồng phân không đối quang chính",
+        "diastereoisomer utama",
+        "diastereoisómero menor",
+        "diastereoisómero principal",
+        "diastereoisômero principal",
+        "diastereoizomer minor",
+        "diastereosiómero maior",
+        "minorni dijastereoizomer",
+        "minör diastereoizomer",
+        "oсновной диастереоизомер",
+        "основний діастереоізомер",
+        "ไดอะสเตอริโอไอโซเมอร์หลัก"
+      ],
+      "RO": [
+        "diastereoizomer minor"
+      ],
+      "SR": [
+        "minorni dijastereoizomer"
+      ],
+      "TR": [
+        "minör diastereoizomer"
+      ],
+      "BR": [
+        "diastereoisômero principal",
+        "diastereosiómero maior"
+      ],
+      "TH": [
+        "ไดอะสเตอริโอไอโซเมอร์หลัก"
+      ],
+      "VI": [
+        "Chất đồng phân không đối quang chính"
+      ],
+      "IN": [
+        "diastereoisomer utama"
+      ],
+      "RU": [
+        "oсновной диастереоизомер"
+      ],
+      "SP": [
+        "diastereoisómero principal"
+      ],
+      "UK": [
+        "основний діастереоізомер"
+      ]
+    },
+    "major diastereomer": {
+      "PT": [
+        "diastereómero menor"
+      ],
+      "ANY": [
+        "Chất đồng phân không đối quang chính",
+        "diastereomer minor",
+        "diastereomer utama",
+        "diastereómero maior",
+        "diastereómero menor",
+        "diastereómero principal",
+        "diastereômero principal",
+        "minorni dijastereomer",
+        "minör diastereomer",
+        "oсновной диастереомер",
+        "основний діастереомер",
+        "ไดอะสเตอริโอเมอร์สำคัญ"
+      ],
+      "RO": [
+        "diastereomer minor"
+      ],
+      "SR": [
+        "minorni dijastereomer"
+      ],
+      "TR": [
+        "minör diastereomer"
+      ],
+      "BR": [
+        "diastereómero maior",
+        "diastereômero principal"
+      ],
+      "TH": [
+        "ไดอะสเตอริโอเมอร์สำคัญ"
+      ],
+      "VI": [
+        "Chất đồng phân không đối quang chính"
+      ],
+      "IN": [
+        "diastereomer utama"
+      ],
+      "RU": [
+        "oсновной диастереомер"
+      ],
+      "SP": [
+        "diastereómero principal"
+      ],
+      "UK": [
+        "основний діастереомер"
+      ]
+    },
+    "major rotamer": {
+      "BG": [
+        "основен ротамер"
+      ],
+      "ANY": [
+        "Hauptrotamer",
+        "chất quay chính",
+        "główny rotamer",
+        "major rotamer",
+        "majoritní rotamer",
+        "majoritný rotamér",
+        "oсновний ротамер",
+        "peamine rotameer",
+        "rotamer major",
+        "rotamer utama",
+        "rotamero maggiore",
+        "rotomer mayor",
+        "rotámero mayoritario",
+        "rotâmero maior",
+        "rotâmero maioritário",
+        "značajni rotamer",
+        "μείζον ροταμερές",
+        "основен ротамер",
+        "основной ротамер",
+        "โรตาเมอร์หลัก"
+      ],
+      "CS": [
+        "majoritní rotamer"
+      ],
+      "DE": [
+        "Hauptrotamer"
+      ],
+      "ET": [
+        "peamine rotameer"
+      ],
+      "ES": [
+        "rotámero mayoritario"
+      ],
+      "EL": [
+        "μείζον ροταμερές"
+      ],
+      "IT": [
+        "rotamero maggiore"
+      ],
+      "PL": [
+        "główny rotamer"
+      ],
+      "PT": [
+        "rotâmero maior"
+      ],
+      "RO": [
+        "rotamer major"
+      ],
+      "SK": [
+        "majoritný rotamér"
+      ],
+      "SR": [
+        "značajni rotamer"
+      ],
+      "TR": [
+        "major rotamer"
+      ],
+      "BR": [
+        "rotâmero maior",
+        "rotâmero maioritário"
+      ],
+      "IN": [
+        "rotamer utama",
+        "rotomer mayor"
+      ],
+      "RU": [
+        "основной ротамер"
+      ],
+      "SP": [
+        "rotámero mayoritario"
+      ],
+      "TH": [
+        "โรตาเมอร์หลัก"
+      ],
+      "UK": [
+        "oсновний ротамер"
+      ],
+      "VI": [
+        "chất quay chính"
+      ]
+    },
+    "masked": {
+      "CS": [
+        "maskovaný"
+      ],
+      "ANY": [
+        "ditutupi",
+        "enmascarado",
+        "mascarado",
+        "mascat",
+        "mascherato",
+        "maskovaný",
+        "maskowany",
+        "überlagert",
+        "ที่พราง"
+      ],
+      "DE": [
+        "überlagert"
+      ],
+      "ES": [
+        "enmascarado"
+      ],
+      "IT": [
+        "mascherato"
+      ],
+      "PL": [
+        "maskowany"
+      ],
+      "PT": [
+        "mascarado"
+      ],
+      "RO": [
+        "mascat"
+      ],
+      "BR": [
+        "mascarado"
+      ],
+      "IN": [
+        "ditutupi"
+      ],
+      "SP": [
+        "enmascarado"
+      ],
+      "TH": [
+        "ที่พราง"
+      ]
+    },
+    "mass": {
+      "BG": [
+        "маса"
+      ],
+      "ANY": [
+        "Khối lượng",
+        "Masse",
+        "hmota",
+        "hmotnosť",
+        "kütle",
+        "masa",
+        "mass",
+        "massa",
+        "masă",
+        "μάζα",
+        "маса",
+        "масса",
+        "มวล"
+      ],
+      "CS": [
+        "hmota"
+      ],
+      "DE": [
+        "Masse"
+      ],
+      "ET": [
+        "mass"
+      ],
+      "ES": [
+        "masa"
+      ],
+      "EL": [
+        "μάζα"
+      ],
+      "IT": [
+        "massa"
+      ],
+      "PL": [
+        "masa"
+      ],
+      "PT": [
+        "massa"
+      ],
+      "RO": [
+        "masă"
+      ],
+      "SK": [
+        "hmotnosť"
+      ],
+      "SR": [
+        "masa"
+      ],
+      "TR": [
+        "kütle"
+      ],
+      "BR": [
+        "massa"
+      ],
+      "IN": [
+        "massa"
+      ],
+      "RU": [
+        "масса"
+      ],
+      "SP": [
+        "masa"
+      ],
+      "UK": [
+        "маса"
+      ],
+      "VI": [
+        "Khối lượng"
+      ],
+      "TH": [
+        "มวล"
+      ]
+    },
+    "mass spectrum": {
+      "BG": [
+        "масс-спектър"
+      ],
+      "ANY": [
+        "Massenspektrum",
+        "espectro de masas",
+        "espectro de massa",
+        "hmotnostné spektrum",
+        "hmotnostní spektrum",
+        "khối phổ",
+        "kütle spektrumu",
+        "maseni spektar",
+        "massispekter",
+        "spectru de masă",
+        "spektrum massa",
+        "spettro di  massa",
+        "widmo masowe",
+        "φάσμα μάζας",
+        "мас-спектр",
+        "масс-спектр",
+        "масс-спектър"
+      ],
+      "CS": [
+        "hmotnostní spektrum"
+      ],
+      "DE": [
+        "Massenspektrum"
+      ],
+      "ET": [
+        "massispekter"
+      ],
+      "ES": [
+        "espectro de masas"
+      ],
+      "EL": [
+        "φάσμα μάζας"
+      ],
+      "IT": [
+        "spettro di  massa"
+      ],
+      "PL": [
+        "widmo masowe"
+      ],
+      "PT": [
+        "espectro de massa"
+      ],
+      "RO": [
+        "spectru de masă"
+      ],
+      "SK": [
+        "hmotnostné spektrum"
+      ],
+      "SR": [
+        "maseni spektar"
+      ],
+      "TR": [
+        "kütle spektrumu"
+      ],
+      "BR": [
+        "espectro de massa"
+      ],
+      "RU": [
+        "масс-спектр"
+      ],
+      "IN": [
+        "spektrum massa"
+      ],
+      "SP": [
+        "espectro de masas"
+      ],
+      "UK": [
+        "мас-спектр"
+      ],
+      "VI": [
+        "khối phổ"
+      ]
+    },
+    "mda": {
+      "BG": [
+        "мДа"
+      ],
+      "ANY": [
+        "mDa",
+        "мДа"
+      ],
+      "CS": [
+        "mDa"
+      ],
+      "DE": [
+        "mDa"
+      ],
+      "ET": [
+        "mDa"
+      ],
+      "ES": [
+        "mDa"
+      ],
+      "EL": [
+        "mDa"
+      ],
+      "IT": [
+        "mDa"
+      ],
+      "PL": [
+        "mDa"
+      ],
+      "PT": [
+        "mDa"
+      ],
+      "RO": [
+        "mDa"
+      ],
+      "SK": [
+        "mDa"
+      ],
+      "SR": [
+        "mDa"
+      ],
+      "TR": [
+        "mDa"
+      ],
+      "BR": [
+        "mDa"
+      ],
+      "RU": [
+        "мДа"
+      ],
+      "UK": [
+        "мДа"
+      ]
+    },
+    "melting point": {
+      "BG": [
+        "точка на топене"
+      ],
+      "ANY": [
+        "Point de fusion",
+        "Schmelzpunkt",
+        "Sulamistäpp",
+        "ergime noktası",
+        "ponto de fusão",
+        "punct de topire",
+        "punto de fusión",
+        "punto di fusione",
+        "tačka topljenja",
+        "temperatura topnienia",
+        "teplota topenia",
+        "teplota tání",
+        "titik lebur",
+        "điểm nóng chảy",
+        "σημείο τήξεως",
+        "Температура плавлення",
+        "температура плавления",
+        "точка на топене",
+        "จุดหลอมเหลว",
+        "ლღობის წერტილი"
+      ],
+      "CS": [
+        "teplota tání"
+      ],
+      "DE": [
+        "Schmelzpunkt"
+      ],
+      "ET": [
+        "Sulamistäpp"
+      ],
+      "ES": [
+        "punto de fusión"
+      ],
+      "EL": [
+        "σημείο τήξεως"
+      ],
+      "FR": [
+        "Point de fusion"
+      ],
+      "IT": [
+        "punto di fusione"
+      ],
+      "PL": [
+        "temperatura topnienia"
+      ],
+      "PT": [
+        "ponto de fusão"
+      ],
+      "RO": [
+        "punct de topire"
+      ],
+      "SK": [
+        "teplota topenia"
+      ],
+      "SR": [
+        "tačka topljenja"
+      ],
+      "TR": [
+        "ergime noktası"
+      ],
+      "BR": [
+        "ponto de fusão"
+      ],
+      "IN": [
+        "titik lebur"
+      ],
+      "TH": [
+        "จุดหลอมเหลว"
+      ],
+      "RU": [
+        "температура плавления"
+      ],
+      "SP": [
+        "punto de fusión"
+      ],
+      "UK": [
+        "Температура плавлення"
+      ],
+      "VI": [
+        "điểm nóng chảy"
+      ],
+      "KA": [
+        "ლღობის წერტილი"
+      ]
+    },
+    "methanol": {
+      "BG": [
+        "метанол"
+      ],
+      "ANY": [
+        "Metanol",
+        "Methanol",
+        "metanol",
+        "metanolo",
+        "metanool",
+        "methanol",
+        "méthanol",
+        "μεθανόλη",
+        "метанол",
+        "เมทานอล",
+        "მეთანოლი"
+      ],
+      "CS": [
+        "methanol"
+      ],
+      "DE": [
+        "Methanol"
+      ],
+      "ET": [
+        "metanool"
+      ],
+      "ES": [
+        "metanol"
+      ],
+      "EL": [
+        "μεθανόλη"
+      ],
+      "IT": [
+        "metanolo"
+      ],
+      "PL": [
+        "Metanol"
+      ],
+      "PT": [
+        "metanol"
+      ],
+      "RO": [
+        "metanol"
+      ],
+      "SK": [
+        "metanol"
+      ],
+      "SR": [
+        "metanol"
+      ],
+      "TR": [
+        "metanol"
+      ],
+      "BR": [
+        "metanol"
+      ],
+      "IN": [
+        "metanol"
+      ],
+      "TH": [
+        "เมทานอล"
+      ],
+      "AR": [
+        "methanol"
+      ],
+      "RU": [
+        "метанол"
+      ],
+      "SP": [
+        "metanol"
+      ],
+      "UK": [
+        "метанол"
+      ],
+      "VI": [
+        "metanol"
+      ],
+      "FR": [
+        "méthanol"
+      ],
+      "KA": [
+        "მეთანოლი"
+      ]
+    },
+    "method": {
+      "BG": [
+        "метод"
+      ],
+      "ANY": [
+        "Methode",
+        "Metode",
+        "Phương pháp",
+        "Procédé",
+        "meetod",
+        "metod",
+        "metoda",
+        "metodo",
+        "método",
+        "sposób",
+        "spôsob",
+        "yöntem",
+        "způsob",
+        "Μέθοδος",
+        "Способ",
+        "Спосіб",
+        "метод",
+        "วิธีการ",
+        "მეთოდი"
+      ],
+      "CS": [
+        "způsob"
+      ],
+      "DE": [
+        "Methode"
+      ],
+      "ET": [
+        "meetod"
+      ],
+      "ES": [
+        "método"
+      ],
+      "EL": [
+        "Μέθοδος"
+      ],
+      "FR": [
+        "Procédé"
+      ],
+      "IT": [
+        "metodo"
+      ],
+      "PL": [
+        "sposób"
+      ],
+      "PT": [
+        "método"
+      ],
+      "RO": [
+        "metoda"
+      ],
+      "SK": [
+        "spôsob"
+      ],
+      "SR": [
+        "metod"
+      ],
+      "TR": [
+        "yöntem"
+      ],
+      "BR": [
+        "método"
+      ],
+      "IN": [
+        "Metode"
+      ],
+      "TH": [
+        "วิธีการ"
+      ],
+      "KA": [
+        "მეთოდი"
+      ],
+      "RU": [
+        "Способ"
+      ],
+      "SP": [
+        "método"
+      ],
+      "UK": [
+        "Спосіб"
+      ],
+      "VI": [
+        "Phương pháp"
+      ]
+    },
+    "mg": {
+      "BG": [
+        "mg"
+      ],
+      "ANY": [
+        "mg",
+        "мг",
+        "มิลลิกรัม",
+        "მგ"
+      ],
+      "CS": [
+        "mg"
+      ],
+      "DE": [
+        "mg"
+      ],
+      "ET": [
+        "mg"
+      ],
+      "ES": [
+        "mg"
+      ],
+      "EL": [
+        "mg"
+      ],
+      "IT": [
+        "mg"
+      ],
+      "PL": [
+        "mg"
+      ],
+      "PT": [
+        "mg"
+      ],
+      "RO": [
+        "mg"
+      ],
+      "SK": [
+        "mg"
+      ],
+      "SR": [
+        "mg"
+      ],
+      "TR": [
+        "mg"
+      ],
+      "BR": [
+        "mg"
+      ],
+      "KA": [
+        "მგ"
+      ],
+      "FR": [
+        "mg"
+      ],
+      "IN": [
+        "mg"
+      ],
+      "VI": [
+        "mg"
+      ],
+      "SP": [
+        "mg"
+      ],
+      "RU": [
+        "мг"
+      ],
+      "TH": [
+        "มิลลิกรัม"
+      ],
+      "UK": [
+        "мг"
+      ]
+    },
+    "mg/kg": {
+      "BG": [
+        "kg",
+        "mg"
+      ],
+      "ANY": [
+        "kg",
+        "mg",
+        "mg/kg",
+        "кг",
+        "мг",
+        "มิลลิกรัม/กิโลกรัม",
+        "მგ/კგ"
+      ],
+      "CS": [
+        "kg",
+        "mg"
+      ],
+      "DE": [
+        "kg",
+        "mg"
+      ],
+      "ET": [
+        "kg",
+        "mg"
+      ],
+      "ES": [
+        "kg",
+        "mg"
+      ],
+      "EL": [
+        "kg",
+        "mg"
+      ],
+      "IT": [
+        "kg",
+        "mg"
+      ],
+      "PL": [
+        "kg",
+        "mg"
+      ],
+      "PT": [
+        "kg",
+        "mg"
+      ],
+      "RO": [
+        "kg",
+        "mg"
+      ],
+      "SK": [
+        "kg",
+        "mg"
+      ],
+      "SR": [
+        "kg",
+        "mg"
+      ],
+      "TR": [
+        "kg",
+        "mg"
+      ],
+      "BR": [
+        "kg",
+        "mg"
+      ],
+      "RU": [
+        "кг",
+        "мг"
+      ],
+      "UK": [
+        "кг",
+        "мг"
+      ],
+      "FR": [
+        "mg/kg"
+      ],
+      "IN": [
+        "mg/kg"
+      ],
+      "SP": [
+        "mg/kg"
+      ],
+      "VI": [
+        "mg/kg"
+      ],
+      "KA": [
+        "მგ/კგ"
+      ],
+      "TH": [
+        "มิลลิกรัม/กิโลกรัม"
+      ]
+    },
+    "mhz": {
+      "BG": [
+        "MHz"
+      ],
+      "ANY": [
+        "MHz",
+        "МГц",
+        "เมกะเฮิรตซ์",
+        "მჰც"
+      ],
+      "CS": [
+        "MHz"
+      ],
+      "DE": [
+        "MHz"
+      ],
+      "ET": [
+        "MHz"
+      ],
+      "ES": [
+        "MHz"
+      ],
+      "EL": [
+        "MHz"
+      ],
+      "FR": [
+        "MHz"
+      ],
+      "IT": [
+        "MHz"
+      ],
+      "PL": [
+        "MHz"
+      ],
+      "PT": [
+        "MHz"
+      ],
+      "RO": [
+        "MHz"
+      ],
+      "SK": [
+        "MHz"
+      ],
+      "SR": [
+        "MHz"
+      ],
+      "TR": [
+        "MHz"
+      ],
+      "BR": [
+        "MHz"
+      ],
+      "IN": [
+        "MHz"
+      ],
+      "TH": [
+        "เมกะเฮิรตซ์"
+      ],
+      "KA": [
+        "მჰც"
+      ],
+      "AR": [
+        "MHz"
+      ],
+      "RU": [
+        "МГц"
+      ],
+      "SP": [
+        "MHz"
+      ],
+      "UK": [
+        "МГц"
+      ],
+      "VI": [
+        "MHz"
+      ]
+    },
+    "min": {
+      "BG": [
+        "минути"
+      ],
+      "ANY": [
+        "dakika",
+        "menit",
+        "min",
+        "min*",
+        "minuto",
+        "phút",
+        "минути",
+        "минуты",
+        "хв.",
+        "นาที",
+        "წთ."
+      ],
+      "CS": [
+        "min",
+        "min*"
+      ],
+      "DE": [
+        "min"
+      ],
+      "ET": [
+        "min"
+      ],
+      "ES": [
+        "min"
+      ],
+      "EL": [
+        "min"
+      ],
+      "IT": [
+        "min"
+      ],
+      "PL": [
+        "min"
+      ],
+      "PT": [
+        "min"
+      ],
+      "RO": [
+        "min"
+      ],
+      "SK": [
+        "min"
+      ],
+      "SR": [
+        "min"
+      ],
+      "TR": [
+        "dakika"
+      ],
+      "BR": [
+        "min"
+      ],
+      "IN": [
+        "menit"
+      ],
+      "TH": [
+        "นาที"
+      ],
+      "KA": [
+        "წთ."
+      ],
+      "RU": [
+        "минуты"
+      ],
+      "SP": [
+        "minuto"
+      ],
+      "UK": [
+        "хв."
+      ],
+      "VI": [
+        "phút"
+      ],
+      "FR": [
+        "min"
+      ]
+    },
+    "minor": {
+      "BG": [
+        "незначителен"
+      ],
+      "ANY": [
+        "Neben",
+        "menor",
+        "minor",
+        "minore",
+        "minoritario",
+        "minoritní",
+        "minoritný",
+        "minorni",
+        "minör",
+        "phụ",
+        "poboczny",
+        "vähemtähtis",
+        "έλασσον",
+        "незначителен",
+        "неосновний",
+        "รอง"
+      ],
+      "CS": [
+        "minoritní"
+      ],
+      "DE": [
+        "Neben"
+      ],
+      "ET": [
+        "vähemtähtis"
+      ],
+      "ES": [
+        "minoritario"
+      ],
+      "EL": [
+        "έλασσον"
+      ],
+      "IT": [
+        "minore"
+      ],
+      "PL": [
+        "poboczny"
+      ],
+      "PT": [
+        "menor"
+      ],
+      "RO": [
+        "minor"
+      ],
+      "SK": [
+        "minoritný"
+      ],
+      "SR": [
+        "minorni"
+      ],
+      "TR": [
+        "minör"
+      ],
+      "BR": [
+        "menor"
+      ],
+      "IN": [
+        "minor"
+      ],
+      "TH": [
+        "รอง"
+      ],
+      "SP": [
+        "minoritario"
+      ],
+      "UK": [
+        "неосновний"
+      ],
+      "VI": [
+        "phụ"
+      ]
+    },
+    "minor diastereoisomer": {
+      "PT": [
+        "mistura de rotâmeros"
+      ],
+      "ANY": [
+        "Chất đồng phân không đối quang phụ",
+        "amestec de rotameri",
+        "diastereoisomer minor",
+        "diastereoisómero menor",
+        "diastereoisômero secundário",
+        "mistura de rotâmeros",
+        "rotamerler karışımı",
+        "smeša rotamera",
+        "минорный диастереоизомер",
+        "мінорний діастереоізомер",
+        "ไดอะสเตอริโอไอโซเมอร์รอง"
+      ],
+      "RO": [
+        "amestec de rotameri"
+      ],
+      "SR": [
+        "smeša rotamera"
+      ],
+      "TR": [
+        "rotamerler karışımı"
+      ],
+      "BR": [
+        "diastereoisómero menor",
+        "diastereoisômero secundário"
+      ],
+      "TH": [
+        "ไดอะสเตอริโอไอโซเมอร์รอง"
+      ],
+      "VI": [
+        "Chất đồng phân không đối quang phụ"
+      ],
+      "IN": [
+        "diastereoisomer minor"
+      ],
+      "RU": [
+        "минорный диастереоизомер"
+      ],
+      "UK": [
+        "мінорний діастереоізомер"
+      ]
+    },
+    "minor diastereomer": {
+      "PT": [
+        "diastereosiómero maior"
+      ],
+      "ANY": [
+        "Chất đồng phân không đối quang phụ",
+        "diastereoizomer major",
+        "diastereomer minor",
+        "diastereosiómero maior",
+        "diastereómero menor",
+        "diastereómero minoritario",
+        "diastereômero secundário",
+        "major diastereoizomer",
+        "značajni dijastereoizomer",
+        "минорный диастереомер",
+        "мінорний діастереомер",
+        "ไดอะสเตอริโอเมอร์ไม่สำคัญ"
+      ],
+      "RO": [
+        "diastereoizomer major"
+      ],
+      "SR": [
+        "značajni dijastereoizomer"
+      ],
+      "TR": [
+        "major diastereoizomer"
+      ],
+      "BR": [
+        "diastereómero menor",
+        "diastereômero secundário"
+      ],
+      "TH": [
+        "ไดอะสเตอริโอเมอร์ไม่สำคัญ"
+      ],
+      "VI": [
+        "Chất đồng phân không đối quang phụ"
+      ],
+      "IN": [
+        "diastereomer minor"
+      ],
+      "RU": [
+        "минорный диастереомер"
+      ],
+      "SP": [
+        "diastereómero minoritario"
+      ],
+      "UK": [
+        "мінорний діастереомер"
+      ]
+    },
+    "minor rotamer": {
+      "BG": [
+        "незначителен ротамер"
+      ],
+      "ANY": [
+        "Nebenrotamer",
+        "chất quay phụ",
+        "minoritní rotamer",
+        "minoritný rotamér",
+        "minorni rotamer",
+        "minör rotamer",
+        "poboczny rotamer",
+        "rotamer minor",
+        "rotamero minore",
+        "rotámero minoritario",
+        "rotâmero menor",
+        "rotâmero minoritário",
+        "vähemtähtis rotameer",
+        "έλασσον ροταμερές",
+        "незначителен ротамер",
+        "неосновной  ротамер",
+        "неосновної ротамер",
+        "โรตาเมอร์รอง"
+      ],
+      "CS": [
+        "minoritní rotamer"
+      ],
+      "DE": [
+        "Nebenrotamer"
+      ],
+      "ET": [
+        "vähemtähtis rotameer"
+      ],
+      "ES": [
+        "rotámero minoritario"
+      ],
+      "EL": [
+        "έλασσον ροταμερές"
+      ],
+      "IT": [
+        "rotamero minore"
+      ],
+      "PL": [
+        "poboczny rotamer"
+      ],
+      "PT": [
+        "rotâmero menor"
+      ],
+      "RO": [
+        "rotamer minor"
+      ],
+      "SK": [
+        "minoritný rotamér"
+      ],
+      "SR": [
+        "minorni rotamer"
+      ],
+      "TR": [
+        "minör rotamer"
+      ],
+      "BR": [
+        "rotâmero menor",
+        "rotâmero minoritário"
+      ],
+      "RU": [
+        "неосновной  ротамер"
+      ],
+      "SP": [
+        "rotámero minoritario"
+      ],
+      "UK": [
+        "неосновної ротамер"
+      ],
+      "IN": [
+        "rotamer minor"
+      ],
+      "TH": [
+        "โรตาเมอร์รอง"
+      ],
+      "VI": [
+        "chất quay phụ"
+      ]
+    },
+    "mins": {
+      "BG": [
+        "минути"
+      ],
+      "ANY": [
+        "dakika",
+        "min",
+        "min*",
+        "mins",
+        "минути",
+        "წთ-ის"
+      ],
+      "CS": [
+        "min",
+        "min*"
+      ],
+      "DE": [
+        "min"
+      ],
+      "ET": [
+        "min"
+      ],
+      "ES": [
+        "min"
+      ],
+      "EL": [
+        "min"
+      ],
+      "IT": [
+        "min"
+      ],
+      "PL": [
+        "min"
+      ],
+      "PT": [
+        "min"
+      ],
+      "RO": [
+        "min"
+      ],
+      "SK": [
+        "min"
+      ],
+      "SR": [
+        "min"
+      ],
+      "TR": [
+        "dakika"
+      ],
+      "BR": [
+        "min"
+      ],
+      "KA": [
+        "წთ-ის"
+      ],
+      "FR": [
+        "mins"
+      ],
+      "IN": [
+        "mins"
+      ],
+      "TH": [
+        "mins"
+      ],
+      "RU": [
+        "mins"
+      ],
+      "SP": [
+        "mins"
+      ],
+      "UK": [
+        "mins"
+      ],
+      "VI": [
+        "mins"
+      ]
+    },
+    "minute": {
+      "BG": [
+        "минути"
+      ],
+      "ANY": [
+        "Minute",
+        "dakika",
+        "menit",
+        "min",
+        "minut",
+        "minuta",
+        "minuta*",
+        "minute",
+        "minuto",
+        "minutę",
+        "minúta",
+        "phút",
+        "λεπτό",
+        "минути",
+        "минуты",
+        "хв.",
+        "นาที",
+        "წთ."
+      ],
+      "CS": [
+        "minuta",
+        "minuta*"
+      ],
+      "DE": [
+        "Minute"
+      ],
+      "ET": [
+        "min"
+      ],
+      "ES": [
+        "minuto"
+      ],
+      "EL": [
+        "λεπτό"
+      ],
+      "IT": [
+        "minuto"
+      ],
+      "PL": [
+        "minutę"
+      ],
+      "PT": [
+        "minuto"
+      ],
+      "RO": [
+        "minut"
+      ],
+      "SK": [
+        "minúta"
+      ],
+      "SR": [
+        "minut"
+      ],
+      "TR": [
+        "dakika"
+      ],
+      "BR": [
+        "minuto"
+      ],
+      "IN": [
+        "menit"
+      ],
+      "TH": [
+        "นาที"
+      ],
+      "KA": [
+        "წთ."
+      ],
+      "RU": [
+        "минуты"
+      ],
+      "SP": [
+        "minuto"
+      ],
+      "UK": [
+        "хв."
+      ],
+      "VI": [
+        "phút"
+      ],
+      "FR": [
+        "minute"
+      ]
+    },
+    "minutes": {
+      "BG": [
+        "минути"
+      ],
+      "ANY": [
+        "Minuten",
+        "dakika",
+        "menit",
+        "min",
+        "minut",
+        "minut*",
+        "minute",
+        "minutes",
+        "minuti",
+        "minutos",
+        "minút",
+        "phút",
+        "λεπτά",
+        "минути",
+        "минуты",
+        "хв.",
+        "นาที",
+        "წუთის"
+      ],
+      "CS": [
+        "minut",
+        "minut*"
+      ],
+      "DE": [
+        "Minuten"
+      ],
+      "ET": [
+        "min"
+      ],
+      "ES": [
+        "minutos"
+      ],
+      "EL": [
+        "λεπτά"
+      ],
+      "IT": [
+        "minuti"
+      ],
+      "PL": [
+        "minut"
+      ],
+      "PT": [
+        "minutos"
+      ],
+      "RO": [
+        "minute"
+      ],
+      "SK": [
+        "minút"
+      ],
+      "SR": [
+        "minute"
+      ],
+      "TR": [
+        "dakika"
+      ],
+      "BR": [
+        "minutos"
+      ],
+      "KA": [
+        "წუთის"
+      ],
+      "FR": [
+        "minutes"
+      ],
+      "IN": [
+        "menit"
+      ],
+      "TH": [
+        "นาที"
+      ],
+      "VI": [
+        "phút"
+      ],
+      "RU": [
+        "минуты"
+      ],
+      "UK": [
+        "хв."
+      ]
+    },
+    "mixture of isomers": {
+      "BG": [
+        "смес от изомери"
+      ],
+      "ANY": [
+        "Gemisch von Isomeren",
+        "amestec de izomeri",
+        "campuran isomer",
+        "isomeeride segu",
+        "mezcla de isómeros",
+        "mieszanina izomerów",
+        "miscela di isomeri",
+        "mistura de isómeros",
+        "mistura de isômeros",
+        "smeša izomera",
+        "směs izomerů",
+        "zmes izomérov",
+        "μίγμα ισομερών",
+        "смес от изомери",
+        "смесь изомеров",
+        "สารผสมของเซลล์ไอโซเมอร์"
+      ],
+      "CS": [
+        "směs izomerů"
+      ],
+      "DE": [
+        "Gemisch von Isomeren"
+      ],
+      "ET": [
+        "isomeeride segu"
+      ],
+      "ES": [
+        "mezcla de isómeros"
+      ],
+      "EL": [
+        "μίγμα ισομερών"
+      ],
+      "IT": [
+        "miscela di isomeri"
+      ],
+      "PL": [
+        "mieszanina izomerów"
+      ],
+      "PT": [
+        "mistura de isómeros"
+      ],
+      "RO": [
+        "amestec de izomeri"
+      ],
+      "SK": [
+        "zmes izomérov"
+      ],
+      "SR": [
+        "smeša izomera"
+      ],
+      "BR": [
+        "mistura de isómeros",
+        "mistura de isômeros"
+      ],
+      "SP": [
+        "mezcla de isómeros"
+      ],
+      "IN": [
+        "campuran isomer"
+      ],
+      "RU": [
+        "смесь изомеров"
+      ],
+      "TH": [
+        "สารผสมของเซลล์ไอโซเมอร์"
+      ]
+    },
+    "mixture of rotamers": {
+      "BR": [
+        "mistura de rotâmeros"
+      ],
+      "ANY": [
+        "campuran rotamer",
+        "mezcla de rotámeros",
+        "mistura de rotâmeros"
+      ],
+      "SP": [
+        "mezcla de rotámeros"
+      ],
+      "IN": [
+        "campuran rotamer"
+      ]
+    },
+    "ml/min": {
+      "BG": [
+        "ml",
+        "минута"
+      ],
+      "ANY": [
+        "dak",
+        "min",
+        "ml",
+        "ml/min",
+        "минута",
+        "мл/мин",
+        "นาที",
+        "มิลลิลิตร"
+      ],
+      "CS": [
+        "min",
+        "ml"
+      ],
+      "DE": [
+        "min",
+        "ml"
+      ],
+      "ET": [
+        "min",
+        "ml"
+      ],
+      "ES": [
+        "min",
+        "ml"
+      ],
+      "EL": [
+        "min",
+        "ml"
+      ],
+      "IT": [
+        "min",
+        "ml"
+      ],
+      "PL": [
+        "min",
+        "ml"
+      ],
+      "PT": [
+        "min",
+        "ml"
+      ],
+      "RO": [
+        "min",
+        "ml"
+      ],
+      "SK": [
+        "min",
+        "ml"
+      ],
+      "SR": [
+        "min",
+        "ml"
+      ],
+      "TR": [
+        "dak",
+        "ml"
+      ],
+      "BR": [
+        "min",
+        "ml"
+      ],
+      "TH": [
+        "นาที",
+        "มิลลิลิตร"
+      ],
+      "SP": [
+        "min",
+        "ml"
+      ],
+      "FR": [
+        "ml/min"
+      ],
+      "IN": [
+        "ml/min"
+      ],
+      "KA": [
+        "ml/min"
+      ],
+      "VI": [
+        "ml/min"
+      ],
+      "RU": [
+        "мл/мин"
+      ],
+      "UK": [
+        "мл/мин"
+      ]
+    },
+    "mp / mp / m.p.": {
+      "BG": [
+        "MP",
+        "m.p.",
+        "mp"
+      ],
+      "ANY": [
+        "MP",
+        "PF",
+        "PT",
+        "Schmp.",
+        "T.t",
+        "TF",
+        "b.t.",
+        "m.p.",
+        "mp",
+        "p.f.",
+        "t.t.",
+        "σ.τ.",
+        "т.пл."
+      ],
+      "CS": [
+        "MP",
+        "b.t.",
+        "m.p.",
+        "mp"
+      ],
+      "DE": [
+        "Schmp."
+      ],
+      "ET": [
+        "MP",
+        "m.p.",
+        "mp"
+      ],
+      "ES": [
+        "p.f."
+      ],
+      "EL": [
+        "σ.τ."
+      ],
+      "FR": [
+        "PF",
+        "TF"
+      ],
+      "IT": [
+        "p.f."
+      ],
+      "PL": [
+        "t.t."
+      ],
+      "PT": [
+        "PF"
+      ],
+      "RO": [
+        "PT"
+      ],
+      "SK": [
+        "T.t"
+      ],
+      "SR": [
+        "MP",
+        "m.p.",
+        "mp"
+      ],
+      "TR": [
+        "MP",
+        "m.p.",
+        "mp"
+      ],
+      "BR": [
+        "PF",
+        "p.f."
+      ],
+      "RU": [
+        "т.пл."
+      ],
+      "SP": [
+        "PF",
+        "p.f."
+      ],
+      "UK": [
+        "т.пл."
+      ],
+      "IN": [
+        "mp"
+      ],
+      "TH": [
+        "mp"
+      ],
+      "VI": [
+        "mp"
+      ]
+    },
+    "nm": {
+      "BG": [
+        "nM"
+      ],
+      "ANY": [
+        "nM",
+        "нМ",
+        "ნმ"
+      ],
+      "CS": [
+        "nM"
+      ],
+      "DE": [
+        "nM"
+      ],
+      "ET": [
+        "nM"
+      ],
+      "ES": [
+        "nM"
+      ],
+      "EL": [
+        "nM"
+      ],
+      "IT": [
+        "nM"
+      ],
+      "PL": [
+        "nM"
+      ],
+      "PT": [
+        "nM"
+      ],
+      "RO": [
+        "nM"
+      ],
+      "SK": [
+        "nM"
+      ],
+      "SR": [
+        "nM"
+      ],
+      "TR": [
+        "nM"
+      ],
+      "BR": [
+        "nM"
+      ],
+      "IN": [
+        "nM"
+      ],
+      "TH": [
+        "nM"
+      ],
+      "KA": [
+        "ნმ"
+      ],
+      "RU": [
+        "нМ"
+      ],
+      "SP": [
+        "nM"
+      ],
+      "VI": [
+        "nM"
+      ],
+      "FR": [
+        "nM"
+      ],
+      "UK": [
+        "нМ"
+      ]
+    },
+    "nmr": {
+      "BG": [
+        "NMR"
+      ],
+      "ANY": [
+        "NMR",
+        "RMN",
+        "ЯМР",
+        "ბმრ"
+      ],
+      "CS": [
+        "NMR"
+      ],
+      "DE": [
+        "NMR"
+      ],
+      "ET": [
+        "NMR"
+      ],
+      "ES": [
+        "RMN"
+      ],
+      "EL": [
+        "NMR"
+      ],
+      "FR": [
+        "RMN"
+      ],
+      "IT": [
+        "NMR"
+      ],
+      "PL": [
+        "NMR"
+      ],
+      "PT": [
+        "RMN"
+      ],
+      "RO": [
+        "RMN"
+      ],
+      "SK": [
+        "NMR"
+      ],
+      "SR": [
+        "NMR"
+      ],
+      "TR": [
+        "NMR"
+      ],
+      "BR": [
+        "RMN"
+      ],
+      "IN": [
+        "NMR"
+      ],
+      "TH": [
+        "NMR"
+      ],
+      "KA": [
+        "ბმრ"
+      ],
+      "AR": [
+        "NMR"
+      ],
+      "RU": [
+        "ЯМР"
+      ],
+      "SP": [
+        "RMN"
+      ],
+      "UK": [
+        "ЯМР"
+      ],
+      "VI": [
+        "NMR"
+      ]
+    },
+    "not available": {
+      "ES": [
+        "no disponible"
+      ],
+      "ANY": [
+        "Non disponibile",
+        "müsait değil",
+        "nije dostupno",
+        "no disponible",
+        "não disponível",
+        "tidak tersedia",
+        "Дані відсутні",
+        "данные отсутствуют",
+        "ไม่สามารถใช้ได้"
+      ],
+      "PT": [
+        "não disponível"
+      ],
+      "SR": [
+        "nije dostupno"
+      ],
+      "TR": [
+        "müsait değil"
+      ],
+      "BR": [
+        "não disponível"
+      ],
+      "IN": [
+        "tidak tersedia"
+      ],
+      "RU": [
+        "данные отсутствуют"
+      ],
+      "SP": [
+        "no disponible"
+      ],
+      "UK": [
+        "Дані відсутні"
+      ],
+      "IT": [
+        "Non disponibile"
+      ],
+      "TH": [
+        "ไม่สามารถใช้ได้"
+      ]
+    },
+    "not observed": {
+      "CS": [
+        "nepozorovány"
+      ],
+      "ANY": [
+        "ei täheldatud",
+        "gözlenmemiştir",
+        "nepozorované",
+        "nepozorovány",
+        "nicht beobachtet",
+        "nie zaobserwowano",
+        "nije primećen",
+        "no observado",
+        "no se observó",
+        "non osservato",
+        "nu a fost observat",
+        "não observado",
+        "tidak teramati",
+        "δεν παρατηρήθηκε",
+        "не проявился",
+        "не се наблюдава"
+      ],
+      "DE": [
+        "nicht beobachtet"
+      ],
+      "IT": [
+        "non osservato"
+      ],
+      "PT": [
+        "não observado"
+      ],
+      "SR": [
+        "nije primećen"
+      ],
+      "BR": [
+        "não observado"
+      ],
+      "RU": [
+        "не проявился"
+      ],
+      "BG": [
+        "не се наблюдава"
+      ],
+      "EL": [
+        "δεν παρατηρήθηκε"
+      ],
+      "ES": [
+        "no observado"
+      ],
+      "ET": [
+        "ei täheldatud"
+      ],
+      "PL": [
+        "nie zaobserwowano"
+      ],
+      "RO": [
+        "nu a fost observat"
+      ],
+      "SK": [
+        "nepozorované"
+      ],
+      "TR": [
+        "gözlenmemiştir"
+      ],
+      "IN": [
+        "tidak teramati"
+      ],
+      "SP": [
+        "no se observó"
+      ]
+    },
+    "octet": {
+      "CS": [
+        "oktet"
+      ],
+      "ANY": [
+        "Oktett",
+        "octet",
+        "octeto",
+        "octuplete",
+        "oktet",
+        "ottetto",
+        "sekizli",
+        "οκτάδα",
+        "октет"
+      ],
+      "DE": [
+        "Oktett"
+      ],
+      "ET": [
+        "octet"
+      ],
+      "ES": [
+        "octuplete"
+      ],
+      "PL": [
+        "oktet"
+      ],
+      "PT": [
+        "octeto"
+      ],
+      "RO": [
+        "octet"
+      ],
+      "SK": [
+        "oktet"
+      ],
+      "SR": [
+        "oktet"
+      ],
+      "BR": [
+        "octeto"
+      ],
+      "AR": [
+        "octet"
+      ],
+      "SP": [
+        "octuplete"
+      ],
+      "BG": [
+        "октет"
+      ],
+      "EL": [
+        "οκτάδα"
+      ],
+      "IT": [
+        "ottetto"
+      ],
+      "TR": [
+        "sekizli"
+      ],
+      "IN": [
+        "oktet"
+      ]
+    },
+    "or": {
+      "BG": [
+        "или"
+      ],
+      "ANY": [
+        "alebo",
+        "atau",
+        "hoặc",
+        "ili",
+        "lub",
+        "nebo",
+        "o",
+        "oder",
+        "ou",
+        "sau",
+        "u",
+        "veya",
+        "või",
+        "ή",
+        "або",
+        "или",
+        "หรือ",
+        "ან"
+      ],
+      "CS": [
+        "nebo"
+      ],
+      "DE": [
+        "oder"
+      ],
+      "ET": [
+        "või"
+      ],
+      "ES": [
+        "o"
+      ],
+      "EL": [
+        "ή"
+      ],
+      "FR": [
+        "ou"
+      ],
+      "IT": [
+        "o"
+      ],
+      "PL": [
+        "lub"
+      ],
+      "PT": [
+        "ou"
+      ],
+      "RO": [
+        "sau"
+      ],
+      "SK": [
+        "alebo"
+      ],
+      "SR": [
+        "ili"
+      ],
+      "TR": [
+        "veya"
+      ],
+      "BR": [
+        "ou"
+      ],
+      "IN": [
+        "atau"
+      ],
+      "TH": [
+        "หรือ"
+      ],
+      "KA": [
+        "ან"
+      ],
+      "RU": [
+        "или"
+      ],
+      "SP": [
+        "o",
+        "u"
+      ],
+      "UK": [
+        "або"
+      ],
+      "VI": [
+        "hoặc"
+      ]
+    },
+    "overlapping": {
+      "ES": [
+        "superpuesto"
+      ],
+      "ANY": [
+        "nakładający się",
+        "sovrapposto",
+        "superpuesto",
+        "suprapunere",
+        "tumpanh tindih",
+        "üst üste binen",
+        "перекрывающийся сигнал"
+      ],
+      "IT": [
+        "sovrapposto"
+      ],
+      "PL": [
+        "nakładający się"
+      ],
+      "RO": [
+        "suprapunere"
+      ],
+      "TR": [
+        "üst üste binen"
+      ],
+      "RU": [
+        "перекрывающийся сигнал"
+      ],
+      "IN": [
+        "tumpanh tindih"
+      ]
+    },
+    "partially hidden": {
+      "BG": [
+        "частично скрити"
+      ],
+      "ANY": [
+        "częściowo zasłonięty",
+        "delimično sakriven",
+        "osaliselt  kaetud",
+        "parcialmente oculto",
+        "parțial ascunsă",
+        "sebagian disembunyikan",
+        "teilweise verdeckt",
+        "частично скрити"
+      ],
+      "DE": [
+        "teilweise verdeckt"
+      ],
+      "ET": [
+        "osaliselt  kaetud"
+      ],
+      "PL": [
+        "częściowo zasłonięty"
+      ],
+      "PT": [
+        "parcialmente oculto"
+      ],
+      "RO": [
+        "parțial ascunsă"
+      ],
+      "SR": [
+        "delimično sakriven"
+      ],
+      "BR": [
+        "parcialmente oculto"
+      ],
+      "IN": [
+        "sebagian disembunyikan"
+      ]
+    },
+    "partially masked": {
+      "DE": [
+        "teilweise überlagert"
+      ],
+      "ANY": [
+        "częściowo maskowany",
+        "ditutupi sebagian",
+        "parcialmente enmascarado",
+        "parcialmente mascarada",
+        "parcialmente mascarado",
+        "parzialmente mascherato",
+        "parțial mascat",
+        "teilweise überlagert",
+        "ที่พรางบางส่วน"
+      ],
+      "ES": [
+        "parcialmente enmascarado"
+      ],
+      "IT": [
+        "parzialmente mascherato"
+      ],
+      "PL": [
+        "częściowo maskowany"
+      ],
+      "PT": [
+        "parcialmente mascarado"
+      ],
+      "RO": [
+        "parțial mascat"
+      ],
+      "BR": [
+        "parcialmente mascarada",
+        "parcialmente mascarado"
+      ],
+      "IN": [
+        "ditutupi sebagian"
+      ],
+      "SP": [
+        "parcialmente enmascarado"
+      ],
+      "TH": [
+        "ที่พรางบางส่วน"
+      ]
+    },
+    "pattern": {
+      "BG": [
+        "модел"
+      ],
+      "ANY": [
+        "model",
+        "padrão",
+        "percorso",
+        "profil",
+        "μοτίβο",
+        "модел"
+      ],
+      "EL": [
+        "μοτίβο"
+      ],
+      "IT": [
+        "percorso"
+      ],
+      "PL": [
+        "profil"
+      ],
+      "PT": [
+        "padrão"
+      ],
+      "RO": [
+        "model"
+      ],
+      "TR": [
+        "model"
+      ],
+      "BR": [
+        "padrão"
+      ]
+    },
+    "peak": {
+      "BG": [
+        "пик"
+      ],
+      "ANY": [
+        "Peak",
+        "picco",
+        "pico",
+        "picul",
+        "piik",
+        "puncak",
+        "pík",
+        "szczyt",
+        "tepe",
+        "vrh",
+        "đỉnh",
+        "κορυφή",
+        "пик",
+        "пік",
+        "พีค"
+      ],
+      "CS": [
+        "pík"
+      ],
+      "DE": [
+        "Peak"
+      ],
+      "ET": [
+        "piik"
+      ],
+      "ES": [
+        "pico"
+      ],
+      "EL": [
+        "κορυφή"
+      ],
+      "IT": [
+        "picco"
+      ],
+      "PL": [
+        "szczyt"
+      ],
+      "PT": [
+        "pico"
+      ],
+      "RO": [
+        "picul"
+      ],
+      "SK": [
+        "pík"
+      ],
+      "SR": [
+        "vrh"
+      ],
+      "TR": [
+        "tepe"
+      ],
+      "BR": [
+        "pico"
+      ],
+      "RU": [
+        "пик"
+      ],
+      "UK": [
+        "пік"
+      ],
+      "VI": [
+        "đỉnh"
+      ],
+      "IN": [
+        "puncak"
+      ],
+      "SP": [
+        "pico"
+      ],
+      "TH": [
+        "พีค"
+      ]
+    },
+    "pent": {
+      "BG": [
+        "pent"
+      ],
+      "ANY": [
+        "5 พีค",
+        "pent",
+        "quin",
+        "пентет"
+      ],
+      "CS": [
+        "pent"
+      ],
+      "DE": [
+        "quin"
+      ],
+      "ET": [
+        "quin"
+      ],
+      "ES": [
+        "quin"
+      ],
+      "EL": [
+        "quin"
+      ],
+      "IT": [
+        "quin"
+      ],
+      "PL": [
+        "quin"
+      ],
+      "PT": [
+        "quin"
+      ],
+      "RO": [
+        "quin"
+      ],
+      "SK": [
+        "quin"
+      ],
+      "SR": [
+        "pent"
+      ],
+      "TR": [
+        "quin"
+      ],
+      "BR": [
+        "quin"
+      ],
+      "TH": [
+        "5 พีค"
+      ],
+      "RU": [
+        "пентет"
+      ]
+    },
+    "pentet": {
+      "CS": [
+        "pentet"
+      ],
+      "ANY": [
+        "5 พีค",
+        "Quintett",
+        "beşli",
+        "cvintet",
+        "kvintet",
+        "kvintett",
+        "kwintet",
+        "pentet",
+        "quinteto",
+        "quintetto",
+        "quintuplete",
+        "πενταπλή",
+        "пентет"
+      ],
+      "DE": [
+        "Quintett"
+      ],
+      "ET": [
+        "kvintett"
+      ],
+      "ES": [
+        "quintuplete"
+      ],
+      "EL": [
+        "πενταπλή"
+      ],
+      "IT": [
+        "quintetto"
+      ],
+      "PL": [
+        "kwintet"
+      ],
+      "PT": [
+        "quinteto"
+      ],
+      "RO": [
+        "cvintet"
+      ],
+      "SK": [
+        "kvintet"
+      ],
+      "SR": [
+        "pentet"
+      ],
+      "TR": [
+        "beşli"
+      ],
+      "BR": [
+        "quinteto"
+      ],
+      "RU": [
+        "пентет"
+      ],
+      "TH": [
+        "5 พีค"
+      ]
+    },
+    "ppm": {
+      "BG": [
+        "ppm"
+      ],
+      "ANY": [
+        "bpj",
+        "ppm",
+        "ส่วนในล้านส่วน",
+        "მწ"
+      ],
+      "CS": [
+        "ppm"
+      ],
+      "DE": [
+        "ppm"
+      ],
+      "ET": [
+        "ppm"
+      ],
+      "ES": [
+        "ppm"
+      ],
+      "EL": [
+        "ppm"
+      ],
+      "IT": [
+        "ppm"
+      ],
+      "PL": [
+        "ppm"
+      ],
+      "PT": [
+        "ppm"
+      ],
+      "RO": [
+        "ppm"
+      ],
+      "SK": [
+        "ppm"
+      ],
+      "SR": [
+        "ppm"
+      ],
+      "TR": [
+        "ppm"
+      ],
+      "BR": [
+        "ppm"
+      ],
+      "TH": [
+        "ส่วนในล้านส่วน"
+      ],
+      "RU": [
+        "ppm"
+      ],
+      "UK": [
+        "ppm"
+      ],
+      "IN": [
+        "bpj"
+      ],
+      "VI": [
+        "ppm"
+      ],
+      "SP": [
+        "ppm"
+      ],
+      "KA": [
+        "მწ"
+      ]
+    },
+    "prt": {
+      "PT": [
+        "PRT"
+      ],
+      "ANY": [
+        "PRT",
+        "БIЛОК",
+        "БЕЛОК"
+      ],
+      "RO": [
+        "PRT"
+      ],
+      "SR": [
+        "PRT"
+      ],
+      "TR": [
+        "PRT"
+      ],
+      "BR": [
+        "PRT"
+      ],
+      "BG": [
+        "PRT"
+      ],
+      "CS": [
+        "PRT"
+      ],
+      "DE": [
+        "PRT"
+      ],
+      "EL": [
+        "PRT"
+      ],
+      "ES": [
+        "PRT"
+      ],
+      "IT": [
+        "PRT"
+      ],
+      "PL": [
+        "PRT"
+      ],
+      "SK": [
+        "PRT"
+      ],
+      "TH": [
+        "PRT"
+      ],
+      "RU": [
+        "БЕЛОК"
+      ],
+      "UK": [
+        "БIЛОК"
+      ]
+    },
+    "purity": {
+      "BG": [
+        "чистота"
+      ],
+      "ANY": [
+        "Reinheit",
+        "czystość",
+        "kemurnian",
+        "puhtus",
+        "pureza",
+        "purezza",
+        "puritate",
+        "saflığı",
+        "čistota",
+        "čistoće",
+        "Độ tinh khiết",
+        "καθαρότητα",
+        "чистота",
+        "ความบริสุทธิ์",
+        "სიწმინდე"
+      ],
+      "CS": [
+        "čistota"
+      ],
+      "DE": [
+        "Reinheit"
+      ],
+      "ET": [
+        "puhtus"
+      ],
+      "ES": [
+        "pureza"
+      ],
+      "EL": [
+        "καθαρότητα"
+      ],
+      "IT": [
+        "purezza"
+      ],
+      "PL": [
+        "czystość"
+      ],
+      "PT": [
+        "pureza"
+      ],
+      "RO": [
+        "puritate"
+      ],
+      "SK": [
+        "čistota"
+      ],
+      "SR": [
+        "čistoće"
+      ],
+      "TR": [
+        "saflığı"
+      ],
+      "BR": [
+        "pureza"
+      ],
+      "IN": [
+        "kemurnian"
+      ],
+      "RU": [
+        "чистота"
+      ],
+      "SP": [
+        "pureza"
+      ],
+      "UK": [
+        "чистота"
+      ],
+      "VI": [
+        "Độ tinh khiết"
+      ],
+      "TH": [
+        "ความบริสุทธิ์"
+      ],
+      "KA": [
+        "სიწმინდე"
+      ]
+    },
+    "pyridine": {
+      "BG": [
+        "пиридин"
+      ],
+      "ANY": [
+        "Pyridin",
+        "piridin",
+        "piridina",
+        "piridină",
+        "pirydyn",
+        "pyridin",
+        "pyridine",
+        "pyridín",
+        "püridiin",
+        "πυριδίνη",
+        "пиридин",
+        "піридин",
+        "ไพริดีน",
+        "პირიდინის"
+      ],
+      "CS": [
+        "pyridine"
+      ],
+      "DE": [
+        "Pyridin"
+      ],
+      "ET": [
+        "püridiin"
+      ],
+      "ES": [
+        "piridina"
+      ],
+      "EL": [
+        "πυριδίνη"
+      ],
+      "IT": [
+        "piridina"
+      ],
+      "PL": [
+        "pirydyn"
+      ],
+      "PT": [
+        "piridina"
+      ],
+      "RO": [
+        "piridină"
+      ],
+      "SK": [
+        "pyridín"
+      ],
+      "SR": [
+        "piridin"
+      ],
+      "TR": [
+        "piridin"
+      ],
+      "BR": [
+        "piridina"
+      ],
+      "TH": [
+        "ไพริดีน"
+      ],
+      "AR": [
+        "pyridine"
+      ],
+      "SP": [
+        "piridina"
+      ],
+      "VI": [
+        "pyridin"
+      ],
+      "IN": [
+        "piridin"
+      ],
+      "KA": [
+        "პირიდინის"
+      ],
+      "RU": [
+        "пиридин"
+      ],
+      "UK": [
+        "піридин"
+      ]
+    },
+    "q": {
+      "BG": [
+        "q"
+      ],
+      "ANY": [
+        "c",
+        "q"
+      ],
+      "CS": [
+        "q"
+      ],
+      "DE": [
+        "q"
+      ],
+      "ET": [
+        "q"
+      ],
+      "ES": [
+        "c"
+      ],
+      "EL": [
+        "q"
+      ],
+      "FR": [
+        "q"
+      ],
+      "IT": [
+        "q"
+      ],
+      "PL": [
+        "q"
+      ],
+      "PT": [
+        "q"
+      ],
+      "RO": [
+        "q"
+      ],
+      "SK": [
+        "q"
+      ],
+      "SR": [
+        "q"
+      ],
+      "TR": [
+        "q"
+      ],
+      "BR": [
+        "q"
+      ],
+      "IN": [
+        "q"
+      ],
+      "TH": [
+        "q"
+      ],
+      "KA": [
+        "q"
+      ],
+      "AR": [
+        "q"
+      ],
+      "RU": [
+        "q"
+      ],
+      "SP": [
+        "c"
+      ],
+      "UK": [
+        "q"
+      ],
+      "VI": [
+        "q"
+      ]
+    },
+    "quin": {
+      "BG": [
+        "quin"
+      ],
+      "ANY": [
+        "kuin",
+        "quin",
+        "კვარტეტი"
+      ],
+      "CS": [
+        "quin"
+      ],
+      "DE": [
+        "quin"
+      ],
+      "ET": [
+        "quin"
+      ],
+      "ES": [
+        "quin"
+      ],
+      "EL": [
+        "quin"
+      ],
+      "FR": [
+        "quin"
+      ],
+      "IT": [
+        "quin"
+      ],
+      "PL": [
+        "quin"
+      ],
+      "PT": [
+        "quin"
+      ],
+      "RO": [
+        "quin"
+      ],
+      "SK": [
+        "quin"
+      ],
+      "SR": [
+        "quin"
+      ],
+      "TR": [
+        "quin"
+      ],
+      "BR": [
+        "quin"
+      ],
+      "RU": [
+        "quin"
+      ],
+      "IN": [
+        "kuin"
+      ],
+      "KA": [
+        "კვარტეტი"
+      ]
+    },
+    "quintet": {
+      "BG": [
+        "квинтуплет"
+      ],
+      "ANY": [
+        "Quintett",
+        "beşli",
+        "cvintet",
+        "kuin",
+        "kuintet",
+        "kvintet",
+        "kvintett",
+        "kwintet",
+        "pent",
+        "quin",
+        "quint",
+        "quintet",
+        "quinteto",
+        "quintette",
+        "quintetto",
+        "quintuplete",
+        "πενταπλή",
+        "квинтуплет",
+        "კვარტეტი"
+      ],
+      "CS": [
+        "kvintet"
+      ],
+      "DE": [
+        "Quintett"
+      ],
+      "ET": [
+        "kvintett"
+      ],
+      "ES": [
+        "quintuplete"
+      ],
+      "EL": [
+        "πενταπλή"
+      ],
+      "FR": [
+        "quintette"
+      ],
+      "IT": [
+        "quintetto"
+      ],
+      "PL": [
+        "kwintet"
+      ],
+      "PT": [
+        "quinteto"
+      ],
+      "RO": [
+        "cvintet"
+      ],
+      "SK": [
+        "kvintet"
+      ],
+      "SR": [
+        "kvintet"
+      ],
+      "TR": [
+        "beşli"
+      ],
+      "BR": [
+        "quinteto"
+      ],
+      "IN": [
+        "kuin",
+        "kuintet"
+      ],
+      "TH": [
+        "quin"
+      ],
+      "KA": [
+        "quin",
+        "კვარტეტი"
+      ],
+      "AR": [
+        "pent",
+        "quin",
+        "quint",
+        "quintet"
+      ],
+      "RU": [
+        "quin"
+      ],
+      "SP": [
+        "quintuplete"
+      ],
+      "UK": [
+        "quin"
+      ],
+      "VI": [
+        "quin"
+      ]
+    },
+    "retention time": {
+      "BG": [
+        "Време на задържане"
+      ],
+      "ANY": [
+        "Retentionszeit",
+        "Temps de rétention",
+        "czas retencji",
+        "retentsiooniaeg",
+        "retenční čas",
+        "retenčný čas",
+        "tempo de retenção",
+        "tempo di ritenzione",
+        "thời gian lưu",
+        "tiempo de retención",
+        "timp de retenție",
+        "tutulma süresi",
+        "vreme zadržavanja",
+        "waktu retensi",
+        "χρόνος κατακράτησης",
+        "Време на задържане",
+        "Час утримання",
+        "время удерживания",
+        "เวลาที่ใช้",
+        "შეკავების დრო"
+      ],
+      "CS": [
+        "retenční čas"
+      ],
+      "DE": [
+        "Retentionszeit"
+      ],
+      "ET": [
+        "retentsiooniaeg"
+      ],
+      "ES": [
+        "tiempo de retención"
+      ],
+      "EL": [
+        "χρόνος κατακράτησης"
+      ],
+      "IT": [
+        "tempo di ritenzione"
+      ],
+      "PL": [
+        "czas retencji"
+      ],
+      "PT": [
+        "tempo de retenção"
+      ],
+      "RO": [
+        "timp de retenție"
+      ],
+      "SK": [
+        "retenčný čas"
+      ],
+      "SR": [
+        "vreme zadržavanja"
+      ],
+      "TR": [
+        "tutulma süresi"
+      ],
+      "BR": [
+        "tempo de retenção"
+      ],
+      "IN": [
+        "waktu retensi"
+      ],
+      "TH": [
+        "เวลาที่ใช้"
+      ],
+      "KA": [
+        "შეკავების დრო"
+      ],
+      "RU": [
+        "время удерживания"
+      ],
+      "SP": [
+        "tiempo de retención"
+      ],
+      "UK": [
+        "Час утримання"
+      ],
+      "VI": [
+        "thời gian lưu"
+      ],
+      "FR": [
+        "Temps de rétention"
+      ]
+    },
+    "rotamer": {
+      "BG": [
+        "ротамер"
+      ],
+      "ANY": [
+        "Rotamer",
+        "chất quay",
+        "rotameer",
+        "rotamer",
+        "rotamero",
+        "rotámero",
+        "rotâmero",
+        "ροταμερές",
+        "ротамер"
+      ],
+      "CS": [
+        "rotamer"
+      ],
+      "DE": [
+        "Rotamer"
+      ],
+      "ET": [
+        "rotameer"
+      ],
+      "ES": [
+        "rotámero"
+      ],
+      "EL": [
+        "ροταμερές"
+      ],
+      "IT": [
+        "rotamero"
+      ],
+      "PL": [
+        "rotamer"
+      ],
+      "PT": [
+        "rotâmero"
+      ],
+      "RO": [
+        "rotamer"
+      ],
+      "SR": [
+        "rotamer"
+      ],
+      "TR": [
+        "rotamer"
+      ],
+      "BR": [
+        "rotâmero"
+      ],
+      "SP": [
+        "rotámero"
+      ],
+      "RU": [
+        "ротамер"
+      ],
+      "UK": [
+        "ротамер"
+      ],
+      "VI": [
+        "chất quay"
+      ]
+    },
+    "rt": {
+      "IN": [
+        "waktu retensi"
+      ],
+      "ANY": [
+        "RT",
+        "TR",
+        "rt",
+        "t.a.",
+        "ta.",
+        "temp. amb.",
+        "waktu retensi",
+        "к. т."
+      ],
+      "BG": [
+        "RT",
+        "rt"
+      ],
+      "BR": [
+        "TR",
+        "ta."
+      ],
+      "CS": [
+        "RT",
+        "rt"
+      ],
+      "DE": [
+        "RT",
+        "rt"
+      ],
+      "EL": [
+        "RT",
+        "rt"
+      ],
+      "ES": [
+        "RT",
+        "rt",
+        "t.a."
+      ],
+      "ET": [
+        "RT",
+        "rt"
+      ],
+      "FR": [
+        "RT",
+        "temp. amb."
+      ],
+      "IT": [
+        "RT",
+        "rt"
+      ],
+      "PL": [
+        "RT",
+        "rt"
+      ],
+      "PT": [
+        "TR",
+        "t.a."
+      ],
+      "RO": [
+        "RT",
+        "rt"
+      ],
+      "RU": [
+        "RT",
+        "к. т."
+      ],
+      "SK": [
+        "RT",
+        "rt"
+      ],
+      "SR": [
+        "RT",
+        "rt"
+      ],
+      "TH": [
+        "RT",
+        "rt"
+      ],
+      "TR": [
+        "RT",
+        "rt"
+      ],
+      "VI": [
+        "RT",
+        "rt"
+      ]
+    },
+    "rt / rt": {
+      "BG": [
+        "RT*",
+        "rt",
+        "rt / RT"
+      ],
+      "ANY": [
+        "RT",
+        "RT*",
+        "TR",
+        "rt",
+        "rt / RT",
+        "waktu retensi"
+      ],
+      "CS": [
+        "RT*",
+        "rt",
+        "rt / RT"
+      ],
+      "DE": [
+        "RT*",
+        "rt",
+        "rt / RT"
+      ],
+      "ET": [
+        "RT*",
+        "rt",
+        "rt / RT"
+      ],
+      "ES": [
+        "RT*",
+        "rt",
+        "rt / RT"
+      ],
+      "EL": [
+        "RT*",
+        "rt",
+        "rt / RT"
+      ],
+      "IT": [
+        "RT*",
+        "rt",
+        "rt / RT"
+      ],
+      "PL": [
+        "RT*",
+        "rt",
+        "rt / RT"
+      ],
+      "PT": [
+        "TR"
+      ],
+      "RO": [
+        "RT*",
+        "rt",
+        "rt / RT"
+      ],
+      "SK": [
+        "RT*",
+        "rt",
+        "rt / RT"
+      ],
+      "SR": [
+        "RT*",
+        "rt",
+        "rt / RT"
+      ],
+      "TR": [
+        "RT*",
+        "rt",
+        "rt / RT"
+      ],
+      "BR": [
+        "TR"
+      ],
+      "IN": [
+        "RT",
+        "waktu retensi"
+      ],
+      "SP": [
+        "TR"
+      ],
+      "FR": [
+        "RT"
+      ],
+      "RU": [
+        "RT"
+      ],
+      "TH": [
+        "rt / RT"
+      ],
+      "VI": [
+        "rt / RT"
+      ]
+    },
+    "rt / rt*": {
+      "BG": [
+        "RT*",
+        "rt",
+        "rt / RT*"
+      ],
+      "ANY": [
+        "RT*",
+        "rt",
+        "rt / RT*",
+        "t.a.",
+        "ta.",
+        "temp. amb.",
+        "waktu retensi",
+        "к. т."
+      ],
+      "CS": [
+        "RT*",
+        "rt",
+        "rt / RT*"
+      ],
+      "DE": [
+        "RT*",
+        "rt",
+        "rt / RT*"
+      ],
+      "ET": [
+        "RT*",
+        "rt",
+        "rt / RT*"
+      ],
+      "ES": [
+        "t.a."
+      ],
+      "EL": [
+        "RT*",
+        "rt",
+        "rt / RT*"
+      ],
+      "IT": [
+        "RT*",
+        "rt",
+        "rt / RT*"
+      ],
+      "PL": [
+        "RT*",
+        "rt",
+        "rt / RT*"
+      ],
+      "PT": [
+        "t.a."
+      ],
+      "RO": [
+        "RT*",
+        "rt",
+        "rt / RT*"
+      ],
+      "SK": [
+        "RT*",
+        "rt",
+        "rt / RT*"
+      ],
+      "SR": [
+        "RT*",
+        "rt",
+        "rt / RT*"
+      ],
+      "TR": [
+        "RT*",
+        "rt",
+        "rt / RT*"
+      ],
+      "BR": [
+        "t.a.",
+        "ta."
+      ],
+      "IN": [
+        "waktu retensi"
+      ],
+      "FR": [
+        "temp. amb."
+      ],
+      "RU": [
+        "к. т."
+      ],
+      "TH": [
+        "rt / RT*"
+      ],
+      "VI": [
+        "rt / RT*"
+      ]
+    },
+    "s": {
+      "BG": [
+        "s"
+      ],
+      "ANY": [
+        "s"
+      ],
+      "CS": [
+        "s"
+      ],
+      "DE": [
+        "s"
+      ],
+      "ET": [
+        "s"
+      ],
+      "ES": [
+        "s"
+      ],
+      "EL": [
+        "s"
+      ],
+      "FR": [
+        "s"
+      ],
+      "IT": [
+        "s"
+      ],
+      "PL": [
+        "s"
+      ],
+      "PT": [
+        "s"
+      ],
+      "RO": [
+        "s"
+      ],
+      "SK": [
+        "s"
+      ],
+      "SR": [
+        "s"
+      ],
+      "TR": [
+        "s"
+      ],
+      "BR": [
+        "s"
+      ],
+      "IN": [
+        "s"
+      ],
+      "TH": [
+        "s"
+      ],
+      "KA": [
+        "s"
+      ],
+      "AR": [
+        "s"
+      ],
+      "RU": [
+        "s"
+      ],
+      "SP": [
+        "s"
+      ],
+      "UK": [
+        "s"
+      ],
+      "VI": [
+        "s"
+      ]
+    },
+    "sept": {
+      "BG": [
+        "sept"
+      ],
+      "ANY": [
+        "sept",
+        "septet",
+        "sett"
+      ],
+      "CS": [
+        "sept"
+      ],
+      "DE": [
+        "sept"
+      ],
+      "ET": [
+        "sept"
+      ],
+      "ES": [
+        "sept"
+      ],
+      "EL": [
+        "sept"
+      ],
+      "IT": [
+        "sett"
+      ],
+      "PL": [
+        "septet"
+      ],
+      "PT": [
+        "sept"
+      ],
+      "RO": [
+        "sept"
+      ],
+      "SK": [
+        "sept"
+      ],
+      "SR": [
+        "sept"
+      ],
+      "TR": [
+        "sept"
+      ],
+      "BR": [
+        "sept"
+      ]
+    },
+    "septet": {
+      "BG": [
+        "cептет"
+      ],
+      "ANY": [
+        "Septett",
+        "cептет",
+        "septet",
+        "septeto",
+        "septett",
+        "septuplete",
+        "setteto",
+        "yedili",
+        "επταπλό",
+        "септет"
+      ],
+      "CS": [
+        "septet"
+      ],
+      "DE": [
+        "Septett"
+      ],
+      "ET": [
+        "septett"
+      ],
+      "ES": [
+        "septuplete"
+      ],
+      "EL": [
+        "επταπλό"
+      ],
+      "IT": [
+        "setteto"
+      ],
+      "PL": [
+        "septet"
+      ],
+      "PT": [
+        "septeto"
+      ],
+      "RO": [
+        "septet"
+      ],
+      "SK": [
+        "septet"
+      ],
+      "SR": [
+        "septet"
+      ],
+      "TR": [
+        "yedili"
+      ],
+      "BR": [
+        "septeto"
+      ],
+      "AR": [
+        "septet"
+      ],
+      "RU": [
+        "септет"
+      ],
+      "SP": [
+        "septuplete"
+      ]
+    },
+    "seq id no:": {
+      "CS": [
+        "Sekv. id. č."
+      ],
+      "ANY": [
+        "SECV ID NR:",
+        "SEQ ID NO:",
+        "SEQ ID n°",
+        "SEQ ID NO:",
+        "Sekv. id. č."
+      ],
+      "RO": [
+        "SECV ID NR:"
+      ],
+      "BG": [
+        "SEQ ID NO:"
+      ],
+      "BR": [
+        "SEQ ID NO:"
+      ],
+      "DE": [
+        "SEQ ID NO:"
+      ],
+      "EL": [
+        "SEQ ID NO:"
+      ],
+      "ES": [
+        "SEQ ID NO:"
+      ],
+      "ET": [
+        "SEQ ID NO:"
+      ],
+      "FR": [
+        "SEQ ID n°"
+      ],
+      "IN": [
+        "SEQ ID NO:"
+      ],
+      "IT": [
+        "SEQ ID NO:"
+      ],
+      "PL": [
+        "SEQ ID NO:"
+      ],
+      "PT": [
+        "SEQ ID NO:"
+      ],
+      "RU": [
+        "SEQ ID NO:"
+      ],
+      "SK": [
+        "SEQ ID NO:"
+      ],
+      "SR": [
+        "SEQ ID NO:"
+      ],
+      "TH": [
+        "SEQ ID NO:"
+      ],
+      "TR": [
+        "SEQ ID NO:"
+      ],
+      "UK": [
+        "SEQ ID NO:"
+      ],
+      "VI": [
+        "SEQ ID NO:"
+      ],
+      "KA": [
+        "SEQ ID NO:"
+      ],
+      "SP": [
+        "SEQ ID NO:"
+      ]
+    },
+    "sext": {
+      "BG": [
+        "sext"
+      ],
+      "ANY": [
+        "seks",
+        "sekst",
+        "sest",
+        "sext"
+      ],
+      "CS": [
+        "sext"
+      ],
+      "DE": [
+        "sext"
+      ],
+      "ET": [
+        "sekst"
+      ],
+      "ES": [
+        "sext"
+      ],
+      "EL": [
+        "sext"
+      ],
+      "IT": [
+        "sest"
+      ],
+      "PL": [
+        "sext"
+      ],
+      "PT": [
+        "sext"
+      ],
+      "RO": [
+        "sext"
+      ],
+      "SK": [
+        "sext"
+      ],
+      "SR": [
+        "seks"
+      ],
+      "TR": [
+        "sext"
+      ],
+      "BR": [
+        "sext"
+      ],
+      "IN": [
+        "sekst"
+      ]
+    },
+    "sextet": {
+      "BG": [
+        "секстет"
+      ],
+      "ANY": [
+        "Sextuplett",
+        "altılı",
+        "sekstet",
+        "sekstett",
+        "sestetto",
+        "sextet",
+        "sexteto",
+        "sextuplete",
+        "εξαπλή",
+        "секстет"
+      ],
+      "CS": [
+        "sextet"
+      ],
+      "DE": [
+        "Sextuplett"
+      ],
+      "ET": [
+        "sekstett"
+      ],
+      "ES": [
+        "sextuplete"
+      ],
+      "EL": [
+        "εξαπλή"
+      ],
+      "IT": [
+        "sestetto"
+      ],
+      "PL": [
+        "sekstet"
+      ],
+      "PT": [
+        "sexteto"
+      ],
+      "RO": [
+        "sextet"
+      ],
+      "SK": [
+        "sextet"
+      ],
+      "SR": [
+        "sekstet"
+      ],
+      "TR": [
+        "altılı"
+      ],
+      "BR": [
+        "sexteto"
+      ],
+      "AR": [
+        "sextet"
+      ],
+      "RU": [
+        "секстет"
+      ],
+      "SP": [
+        "sextuplete"
+      ],
+      "IN": [
+        "sekstet"
+      ]
+    },
+    "spectrum": {
+      "BG": [
+        "спектър"
+      ],
+      "ANY": [
+        "Spektrum",
+        "espectro",
+        "quang phổ",
+        "spectru",
+        "spektar",
+        "spekter",
+        "spektrum",
+        "spettro",
+        "widmo",
+        "φάσμα",
+        "спектр",
+        "спектър",
+        "สเปกตรัม",
+        "სპექტრი"
+      ],
+      "CS": [
+        "spektrum"
+      ],
+      "DE": [
+        "Spektrum"
+      ],
+      "ET": [
+        "spekter"
+      ],
+      "ES": [
+        "espectro"
+      ],
+      "EL": [
+        "φάσμα"
+      ],
+      "IT": [
+        "spettro"
+      ],
+      "PL": [
+        "widmo"
+      ],
+      "PT": [
+        "espectro"
+      ],
+      "RO": [
+        "spectru"
+      ],
+      "SK": [
+        "spektrum"
+      ],
+      "SR": [
+        "spektar"
+      ],
+      "TR": [
+        "spektrum"
+      ],
+      "BR": [
+        "espectro"
+      ],
+      "IN": [
+        "spektrum"
+      ],
+      "RU": [
+        "спектр"
+      ],
+      "SP": [
+        "espectro"
+      ],
+      "UK": [
+        "спектр"
+      ],
+      "KA": [
+        "სპექტრი"
+      ],
+      "TH": [
+        "สเปกตรัม"
+      ],
+      "VI": [
+        "quang phổ"
+      ]
+    },
+    "t": {
+      "BG": [
+        "t"
+      ],
+      "ANY": [
+        "t"
+      ],
+      "CS": [
+        "t"
+      ],
+      "DE": [
+        "t"
+      ],
+      "ET": [
+        "t"
+      ],
+      "ES": [
+        "t"
+      ],
+      "EL": [
+        "t"
+      ],
+      "FR": [
+        "t"
+      ],
+      "IT": [
+        "t"
+      ],
+      "PL": [
+        "t"
+      ],
+      "PT": [
+        "t"
+      ],
+      "RO": [
+        "t"
+      ],
+      "SK": [
+        "t"
+      ],
+      "SR": [
+        "t"
+      ],
+      "TR": [
+        "t"
+      ],
+      "BR": [
+        "t"
+      ],
+      "IN": [
+        "t"
+      ],
+      "TH": [
+        "t"
+      ],
+      "KA": [
+        "t"
+      ],
+      "AR": [
+        "t"
+      ],
+      "RU": [
+        "t"
+      ],
+      "SP": [
+        "t"
+      ],
+      "UK": [
+        "t"
+      ],
+      "VI": [
+        "t"
+      ]
+    },
+    "td": {
+      "BG": [
+        "td"
+      ],
+      "ANY": [
+        "td"
+      ],
+      "CS": [
+        "td"
+      ],
+      "DE": [
+        "td"
+      ],
+      "ET": [
+        "td"
+      ],
+      "ES": [
+        "td"
+      ],
+      "EL": [
+        "td"
+      ],
+      "FR": [
+        "td"
+      ],
+      "IT": [
+        "td"
+      ],
+      "PL": [
+        "td"
+      ],
+      "PT": [
+        "td"
+      ],
+      "RO": [
+        "td"
+      ],
+      "SK": [
+        "td"
+      ],
+      "SR": [
+        "td"
+      ],
+      "TR": [
+        "td"
+      ],
+      "BR": [
+        "td"
+      ],
+      "IN": [
+        "td"
+      ],
+      "TH": [
+        "td"
+      ],
+      "KA": [
+        "td"
+      ],
+      "AR": [
+        "td"
+      ],
+      "RU": [
+        "td"
+      ],
+      "SP": [
+        "td"
+      ],
+      "UK": [
+        "td"
+      ],
+      "VI": [
+        "td"
+      ]
+    },
+    "uplc": {
+      "BG": [
+        "UPLC"
+      ],
+      "ANY": [
+        "UPLC",
+        "UPLCMS"
+      ],
+      "CS": [
+        "UPLC"
+      ],
+      "DE": [
+        "UPLC"
+      ],
+      "ET": [
+        "UPLCMS"
+      ],
+      "ES": [
+        "UPLCMS"
+      ],
+      "EL": [
+        "UPLC"
+      ],
+      "IT": [
+        "UPLCMS"
+      ],
+      "PL": [
+        "UPLC"
+      ],
+      "PT": [
+        "UPLC"
+      ],
+      "RO": [
+        "UPLC"
+      ],
+      "SK": [
+        "UPLC"
+      ],
+      "SR": [
+        "UPLC"
+      ],
+      "TR": [
+        "UPLC"
+      ],
+      "BR": [
+        "UPLC"
+      ],
+      "IN": [
+        "UPLC"
+      ],
+      "RU": [
+        "UPLC"
+      ],
+      "TH": [
+        "UPLC"
+      ],
+      "UK": [
+        "UPLC"
+      ],
+      "VI": [
+        "UPLC"
+      ],
+      "FR": [
+        "UPLC"
+      ],
+      "KA": [
+        "UPLC"
+      ],
+      "SP": [
+        "UPLC"
+      ]
+    },
+    "uplcms": {
+      "BG": [
+        "UPLCMS"
+      ],
+      "ANY": [
+        "UPLC",
+        "UPLCMS"
+      ],
+      "CS": [
+        "UPLCMS"
+      ],
+      "DE": [
+        "UPLCMS"
+      ],
+      "ET": [
+        "UPLC"
+      ],
+      "ES": [
+        "UPLCMS"
+      ],
+      "EL": [
+        "UPLCMS"
+      ],
+      "IT": [
+        "UPLCMS"
+      ],
+      "PL": [
+        "UPLCMS"
+      ],
+      "PT": [
+        "UPLCMS"
+      ],
+      "RO": [
+        "UPLCMS"
+      ],
+      "SK": [
+        "UPLCMS"
+      ],
+      "SR": [
+        "UPLCMS"
+      ],
+      "TR": [
+        "UPLCMS"
+      ],
+      "BR": [
+        "UPLCMS"
+      ],
+      "IN": [
+        "UPLCMS"
+      ],
+      "SP": [
+        "UPLCMS"
+      ],
+      "FR": [
+        "UPLCMS"
+      ],
+      "TH": [
+        "UPLCMS"
+      ],
+      "KA": [
+        "UPLCMS"
+      ],
+      "RU": [
+        "UPLCMS"
+      ],
+      "UK": [
+        "UPLCMS"
+      ],
+      "VI": [
+        "UPLCMS"
+      ]
+    },
+    "w/v": {
+      "BG": [
+        "v",
+        "w"
+      ],
+      "ANY": [
+        "b/v",
+        "greut",
+        "hm.",
+        "hmotn.",
+        "khối lượng/thể tích",
+        "maht",
+        "mass",
+        "obj",
+        "objem",
+        "objem.",
+        "p",
+        "v",
+        "vol",
+        "w",
+        "w/v",
+        "wag.",
+        "ваг.",
+        "вес.",
+        "об."
+      ],
+      "CS": [
+        "hm.",
+        "objem"
+      ],
+      "DE": [
+        "v",
+        "w"
+      ],
+      "ET": [
+        "maht",
+        "mass"
+      ],
+      "ES": [
+        "p",
+        "v"
+      ],
+      "EL": [
+        "v",
+        "w"
+      ],
+      "IT": [
+        "p",
+        "v"
+      ],
+      "PL": [
+        "obj",
+        "wag."
+      ],
+      "PT": [
+        "p",
+        "v"
+      ],
+      "RO": [
+        "greut",
+        "vol"
+      ],
+      "SK": [
+        "hmotn.",
+        "objem."
+      ],
+      "SR": [
+        "v",
+        "w"
+      ],
+      "TR": [
+        "v",
+        "w"
+      ],
+      "BR": [
+        "p",
+        "v"
+      ],
+      "RU": [
+        "вес.",
+        "об."
+      ],
+      "SP": [
+        "p",
+        "v"
+      ],
+      "UK": [
+        "ваг.",
+        "об."
+      ],
+      "IN": [
+        "b/v"
+      ],
+      "TH": [
+        "w/v"
+      ],
+      "FR": [
+        "w/v"
+      ],
+      "KA": [
+        "w/v"
+      ],
+      "VI": [
+        "khối lượng/thể tích"
+      ]
+    },
+    "wild type": {
+      "PT": [
+        "tipo selvagem"
+      ],
+      "ANY": [
+        "Tipo selvatico",
+        "Tipo silvestre",
+        "Wildtyp",
+        "divlji tip",
+        "kiểu dại",
+        "origen natural",
+        "tip sălbatic",
+        "tipe liar",
+        "tipo selvagem",
+        "дикий тип",
+        "дикого типу",
+        "ไวล์ด ไทป์",
+        "ველური ტიპის"
+      ],
+      "RO": [
+        "tip sălbatic"
+      ],
+      "SR": [
+        "divlji tip"
+      ],
+      "BR": [
+        "tipo selvagem"
+      ],
+      "SP": [
+        "origen natural"
+      ],
+      "DE": [
+        "Wildtyp"
+      ],
+      "ES": [
+        "Tipo silvestre"
+      ],
+      "IT": [
+        "Tipo selvatico"
+      ],
+      "IN": [
+        "tipe liar"
+      ],
+      "KA": [
+        "ველური ტიპის"
+      ],
+      "RU": [
+        "дикий тип"
+      ],
+      "TH": [
+        "ไวล์ด ไทป์"
+      ],
+      "UK": [
+        "дикого типу"
+      ],
+      "VI": [
+        "kiểu dại"
+      ]
+    },
+    "yield": {
+      "BG": [
+        "добив"
+      ],
+      "ANY": [
+        "Ausbeute",
+        "Rendimiento",
+        "Resa",
+        "diastereomer major",
+        "diastereómero maior",
+        "hasil",
+        "hiệu suất",
+        "major diastereomer",
+        "rendimento",
+        "rendimiento",
+        "výtěžek",
+        "značajni dijastereomer",
+        "вихід",
+        "выход",
+        "добив",
+        "ผลได้",
+        "გამოსავლიანობა"
+      ],
+      "CS": [
+        "výtěžek"
+      ],
+      "DE": [
+        "Ausbeute"
+      ],
+      "PT": [
+        "diastereómero maior"
+      ],
+      "RO": [
+        "diastereomer major"
+      ],
+      "SR": [
+        "značajni dijastereomer"
+      ],
+      "TR": [
+        "major diastereomer"
+      ],
+      "SP": [
+        "rendimiento"
+      ],
+      "ES": [
+        "Rendimiento"
+      ],
+      "IT": [
+        "Resa"
+      ],
+      "BR": [
+        "rendimento"
+      ],
+      "IN": [
+        "hasil"
+      ],
+      "KA": [
+        "გამოსავლიანობა"
+      ],
+      "RU": [
+        "выход"
+      ],
+      "TH": [
+        "ผลได้"
+      ],
+      "UK": [
+        "вихід"
+      ],
+      "VI": [
+        "hiệu suất"
+      ]
+    },
+    "°c": {
+      "BG": [
+        "°C"
+      ],
+      "ANY": [
+        "°C",
+        "°ซ"
+      ],
+      "CS": [
+        "°C"
+      ],
+      "DE": [
+        "°C"
+      ],
+      "ET": [
+        "°C"
+      ],
+      "ES": [
+        "°C"
+      ],
+      "EL": [
+        "°C"
+      ],
+      "IT": [
+        "°C"
+      ],
+      "PL": [
+        "°C"
+      ],
+      "PT": [
+        "°C"
+      ],
+      "RO": [
+        "°C"
+      ],
+      "SK": [
+        "°C"
+      ],
+      "SR": [
+        "°C"
+      ],
+      "TR": [
+        "°C"
+      ],
+      "BR": [
+        "°C"
+      ],
+      "TH": [
+        "°ซ"
+      ],
+      "IN": [
+        "°C"
+      ],
+      "RU": [
+        "°C"
+      ],
+      "VI": [
+        "°C"
+      ],
+      "FR": [
+        "°C"
+      ],
+      "KA": [
+        "°C"
+      ],
+      "SP": [
+        "°C"
+      ],
+      "UK": [
+        "°C"
+      ]
+    },
+    "µg/ml": {
+      "BG": [
+        "ML",
+        "µg"
+      ],
+      "ANY": [
+        "ML",
+        "mL",
+        "µg",
+        "µg/mL",
+        "µg/ml",
+        "мкг",
+        "мкг/мл",
+        "мл",
+        "มิลลิลิตร",
+        "ไมโครกรัม"
+      ],
+      "CS": [
+        "mL",
+        "µg"
+      ],
+      "DE": [
+        "mL",
+        "µg"
+      ],
+      "ET": [
+        "mL",
+        "µg"
+      ],
+      "ES": [
+        "mL",
+        "µg"
+      ],
+      "EL": [
+        "mL",
+        "µg"
+      ],
+      "IT": [
+        "mL",
+        "µg"
+      ],
+      "PL": [
+        "mL",
+        "µg"
+      ],
+      "PT": [
+        "mL",
+        "µg"
+      ],
+      "RO": [
+        "mL",
+        "µg"
+      ],
+      "SK": [
+        "mL",
+        "µg"
+      ],
+      "SR": [
+        "mL",
+        "µg"
+      ],
+      "TR": [
+        "mL",
+        "µg"
+      ],
+      "BR": [
+        "mL",
+        "µg"
+      ],
+      "TH": [
+        "มิลลิลิตร",
+        "ไมโครกรัม"
+      ],
+      "RU": [
+        "мкг",
+        "мл"
+      ],
+      "IN": [
+        "µg/ml"
+      ],
+      "VI": [
+        "µg/ml"
+      ],
+      "FR": [
+        "µg/mL"
+      ],
+      "KA": [
+        "µg/mL"
+      ],
+      "SP": [
+        "µg/mL"
+      ],
+      "UK": [
+        "мкг/мл"
+      ]
+    },
+    "µm": {
+      "TH": [
+        "ไมครอน",
+        "ไมโครเมตร"
+      ],
+      "ANY": [
+        "µM",
+        "µm",
+        "μM",
+        "мкM",
+        "мкм",
+        "ไมครอน",
+        "ไมโครเมตร",
+        "მკმ"
+      ],
+      "BG": [
+        "µM",
+        "µm"
+      ],
+      "CS": [
+        "µM",
+        "µm"
+      ],
+      "DE": [
+        "µM",
+        "µm"
+      ],
+      "ET": [
+        "µM",
+        "µm"
+      ],
+      "ES": [
+        "µM",
+        "µm"
+      ],
+      "EL": [
+        "µM",
+        "µm"
+      ],
+      "IT": [
+        "µM",
+        "µm"
+      ],
+      "PL": [
+        "µM",
+        "µm"
+      ],
+      "PT": [
+        "µM",
+        "µm"
+      ],
+      "RO": [
+        "µM",
+        "µm"
+      ],
+      "SK": [
+        "µM",
+        "µm"
+      ],
+      "SR": [
+        "µM",
+        "µm"
+      ],
+      "TR": [
+        "µM",
+        "µm"
+      ],
+      "BR": [
+        "µM",
+        "µm"
+      ],
+      "KA": [
+        "µm",
+        "მკმ"
+      ],
+      "RU": [
+        "мкM",
+        "мкм"
+      ],
+      "IN": [
+        "µM",
+        "µm"
+      ],
+      "VI": [
+        "µM",
+        "µm"
+      ],
+      "FR": [
+        "µm",
+        "μM"
+      ],
+      "SP": [
+        "µM",
+        "µm"
+      ],
+      "UK": [
+        "мкм"
+      ]
+    },
+    "днк": {
+      "UK": [
+        "ДНК"
+      ],
+      "ANY": [
+        "ДНК"
+      ]
+    },
+    "масс-спектр": {
+      "UK": [
+        "мас-спектр"
+      ],
+      "ANY": [
+        "мас-спектр"
+      ]
+    },
+    "мкг/мл": {
+      "UK": [
+        "мкг/мл"
+      ],
+      "ANY": [
+        "мкг/мл"
+      ]
+    },
+    "найденное значение": {
+      "UK": [
+        "визначене значення"
+      ],
+      "ANY": [
+        "визначене значення"
+      ]
+    },
+    "нм": {
+      "UK": [
+        "нМ"
+      ],
+      "ANY": [
+        "нМ"
+      ]
+    },
+    "основной ротамер": {
+      "UK": [
+        "oсновний ротамер"
+      ],
+      "ANY": [
+        "oсновний ротамер"
+      ]
+    },
+    "точная масса": {
+      "UK": [
+        "Точна маса"
+      ],
+      "ANY": [
+        "Точна маса"
+      ]
+    }
+  }
+}
