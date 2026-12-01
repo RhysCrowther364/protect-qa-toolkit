@@ -9,6 +9,8 @@
   let editingIssueId = null;           // Currently open inline Target editor row
   let editingDraftText = null;         // Optional prefilled draft (e.g. copied from Suggested Translation)
   let activeSegFilter = null;          // Optional exact SEG filter when clicking "+N other"
+  let hideFalsePositives = false;      // Toggle to hide AI-confirmed false_positive hits
+  let serverAiConfigured = false;      // True when local .env has QA_AI_ENABLED=true + QA_AI_API_KEY
 
   const el = (id) => document.getElementById(id);
 
@@ -17,6 +19,14 @@
   const sortSelect = el("sortSelect");
   const segFilterBar = el("segFilterBar");
   const exportXliffBtn = el("exportXliffBtn");
+  const hideFpBtn = el("hideFpBtn");
+  const pctAiConfigBox = el("pctAiConfigBox");
+  const startApiKeyInput = el("startApiKeyInput");
+  const startModelSelect = el("startModelSelect");
+  const startBatchLimit = el("startBatchLimit");
+  const autoRunPass2 = el("autoRunPass2");
+  const fetchModelsBtn = el("fetchModelsBtn");
+  const modelFetchStatus = el("modelFetchStatus");
   const multiIssueModal = el("multiIssueModal");
   const modalTitle = el("modalTitle");
   const modalBody = el("modalBody");
@@ -56,6 +66,16 @@
     const res = await fetch("/api/categories");
     const data = await res.json();
     categoriesMeta = data.categories;
+    serverAiConfigured = Boolean(data.ai_configured);
+
+    if (serverAiConfigured) {
+      startApiKeyInput.placeholder = "✓ EnTech Dev API key loaded from local .env (leave blank to use)";
+      modelFetchStatus.textContent = "✓ EnTech Dev API key loaded automatically from local .env";
+      modelFetchStatus.classList.remove("hidden");
+      // Auto-populate available models using server's .env key
+      fetchModelsFromServer(null, data.default_model);
+    }
+    updateJobTypeUI();
 
     const defaultOn = new Set([
       "basic", "all_caps", "abbreviations", "camel_case",
@@ -98,18 +118,99 @@
     const jt = getJobType();
     optPct.classList.toggle("active", jt === "PCT");
     optDct.classList.toggle("active-dct", jt === "DCT");
+    pctAiConfigBox.classList.toggle("hidden", jt !== "PCT");
+    const hasKey = serverAiConfigured || Boolean(startApiKeyInput && startApiKeyInput.value.trim());
     if (jt === "DCT") {
       headerAiBadge.textContent = "Pass 2 AI: BLOCKED (DCT Strict Local-Only)";
       headerAiBadge.className = "pill pill-blocked";
+      runQaBtn.textContent = "Run Pass 1 Quality Assessment (Local Only)";
+    } else if (hasKey && autoRunPass2.checked) {
+      headerAiBadge.textContent = serverAiConfigured
+        ? "Pass 2 AI: EnTech Key Loaded (2-Pass PCT)"
+        : "Pass 2 AI: Ready (2-Pass PCT Mode)";
+      headerAiBadge.className = "pill pill-local";
+      runQaBtn.textContent = "Run 2-Pass QA (Local + Gemini AI)";
     } else {
       headerAiBadge.textContent = "Pass 2 AI: Disabled (PCT Governance Preview)";
       headerAiBadge.className = "pill pill-gov";
+      runQaBtn.textContent = "Run Pass 1 Quality Assessment";
     }
   }
 
   document.querySelectorAll('input[name="jobType"]').forEach((r) => {
     r.addEventListener("change", updateJobTypeUI);
   });
+  startApiKeyInput.addEventListener("input", updateJobTypeUI);
+  autoRunPass2.addEventListener("change", updateJobTypeUI);
+
+  async function fetchModelsFromServer(explicitKey, preferredModel) {
+    fetchModelsBtn.disabled = true;
+    fetchModelsBtn.textContent = "…";
+    modelFetchStatus.textContent = "Checking available Gemini models…";
+    modelFetchStatus.classList.remove("hidden");
+    try {
+      const res = await fetch("/api/models", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ api_key: explicitKey || null }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Could not list models");
+      const models = data.models || [];
+      if (models.length === 0) throw new Error("No generateContent Gemini models returned for this key.");
+
+      startModelSelect.innerHTML = models
+        .map((m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.display_name)} (${escapeHtml(m.id)})</option>`)
+        .join("");
+
+      const exactPref = preferredModel && models.find((m) => m.id === preferredModel);
+      const flashPref = models.find((m) => /flash/i.test(m.id) && !/lite/i.test(m.id)) || models[0];
+      if (exactPref) startModelSelect.value = exactPref.id;
+      else if (flashPref) startModelSelect.value = flashPref.id;
+
+      modelFetchStatus.textContent = `✓ Loaded ${models.length} Gemini model(s)${serverAiConfigured && !explicitKey ? " (from .env key)" : ""}.`;
+    } catch (err) {
+      modelFetchStatus.textContent = `⚠ ${err.message}`;
+    } finally {
+      fetchModelsBtn.disabled = false;
+      fetchModelsBtn.textContent = "🔄 Models";
+    }
+  }
+
+  fetchModelsBtn.addEventListener("click", async () => {
+    const key = (startApiKeyInput.value || "").trim();
+    if (!key && !serverAiConfigured) {
+      modelFetchStatus.textContent = "Paste your Gemini API key first (or configure local .env) to load models.";
+      modelFetchStatus.classList.remove("hidden");
+      return;
+    }
+    await fetchModelsFromServer(key || null, null);
+  });
+
+  hideFpBtn.addEventListener("click", () => {
+    hideFalsePositives = !hideFalsePositives;
+    updateHideFpBtn();
+    refreshViews();
+  });
+
+  function updateHideFpBtn() {
+    if (!currentResult) {
+      hideFpBtn.classList.add("hidden");
+      return;
+    }
+    const fpCount = currentResult.issues.filter(
+      (i) => !dismissedIds.has(i.id) && i.ai_judgement === "false_positive"
+    ).length;
+    if (fpCount > 0) {
+      hideFpBtn.classList.remove("hidden");
+      hideFpBtn.classList.toggle("active", hideFalsePositives);
+      hideFpBtn.textContent = hideFalsePositives
+        ? `Showing Real Issues (${fpCount} AI FPs hidden)`
+        : `Hide AI False Positives (${fpCount})`;
+    } else {
+      hideFpBtn.classList.add("hidden");
+    }
+  }
 
   el("selectAllCats").addEventListener("click", () => {
     document.querySelectorAll(".cat-check").forEach((cb) => (cb.checked = true));
@@ -199,11 +300,12 @@
       }
       const data = await res.json();
       renderResults(data);
+      await maybeAutoRunPass2(data);
     } catch (err) {
       alert("Error: " + err.message);
     } finally {
       runQaBtn.disabled = uploadedFiles.length === 0;
-      runQaBtn.textContent = "Run Pass 1 Quality Assessment";
+      updateJobTypeUI();
     }
   });
 
@@ -221,6 +323,7 @@
       if (!res.ok) throw new Error("Demo request failed");
       const data = await res.json();
       renderResults(data);
+      await maybeAutoRunPass2(data);
     } catch (err) {
       alert("Error: " + err.message);
     } finally {
@@ -228,6 +331,101 @@
       loadDemoBtn.textContent = "⚡ Run Built-in Patent Demo (EN → DE)";
     }
   });
+
+  async function maybeAutoRunPass2(data) {
+    if (!data || !data.governance || !data.governance.ai_allowed_by_policy) return;
+    if (data.governance.ai_eligible_issues === 0) return;
+    const key = (startApiKeyInput.value || "").trim();
+    if ((!key && !serverAiConfigured) || !autoRunPass2.checked) return;
+
+    const batchCount = data.governance.token_budget ? data.governance.token_budget.batch_count : 1;
+    const maxB = Number(startBatchLimit.value) > 0 ? Number(startBatchLimit.value) : null;
+    const totalB = maxB ? Math.min(maxB, batchCount) : batchCount;
+    const model = startModelSelect.value || "gemini-2.5-flash";
+
+    const renderProgressBanner = (doneB, totB, pct, verdicts, errs, fps, tokTot = 0) => {
+      const tokTxt = tokTot > 0 ? ` · ${tokTot.toLocaleString()} actual tokens` : "";
+      govBanner.className = "gov-banner pct";
+      govBanner.innerHTML = `
+        <div class="p2-progress-wrap">
+          <div class="p2-progress-top">
+            <span>⏳ <strong>Pass 2 AI (${escapeHtml(model)})</strong>: Batch ${doneB} / ${totB} (${pct}%) · ${verdicts} triaged (${errs} true, ${fps} false pos)${tokTxt}</span>
+            <span class="badge badge-teal">PCT · ${pct}%</span>
+          </div>
+          <div class="p2-progress-track">
+            <div class="p2-progress-fill" style="width:${Math.max(4, pct)}%;"></div>
+          </div>
+        </div>
+      `;
+    };
+
+    renderProgressBanner(0, totalB, 0, 0, 0, 0, 0);
+
+    try {
+      const res = await fetch(`/api/pass2-stream/${data.run_id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ api_key: key || null, model, max_batches: maxB }),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || "Pass 2 failed");
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = "";
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        const lines = buf.split("\n");
+        buf = lines.pop() || "";
+
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          const evt = JSON.parse(line);
+          if (evt.type === "start") {
+            renderProgressBanner(0, evt.total_batches, 0, 0, 0, 0, 0);
+          } else if (evt.type === "progress") {
+            renderProgressBanner(
+              evt.completed_batches,
+              evt.total_batches,
+              evt.pct,
+              evt.verdicts_applied,
+              evt.true_issues,
+              evt.false_positives,
+              evt.actual_total_tokens || 0
+            );
+          } else if (evt.type === "done") {
+            if (evt.updated_issues && evt.updated_issues.length > 0) {
+              currentResult.issues = evt.updated_issues;
+            }
+            const fpCount = currentResult.issues.filter((i) => i.ai_judgement === "false_positive").length;
+            const errCount = currentResult.issues.filter((i) => i.ai_judgement === "true_issue").length;
+            const tokStr = evt.actual_total_tokens
+              ? ` · <strong>${evt.actual_total_tokens.toLocaleString()} actual tokens</strong> (${(evt.actual_input_tokens || 0).toLocaleString()} in / ${(evt.actual_output_tokens || 0).toLocaleString()} out)`
+              : "";
+            el("kpiAiPolicy").textContent = `${errCount} true / ${fpCount} false pos`;
+            govBanner.className = "gov-banner pct";
+            govBanner.innerHTML = `
+              <span>✓ <strong>2-Pass Complete (${escapeHtml(model)})</strong>: <strong>${errCount} true issue(s)</strong>, <strong>${fpCount} false positive(s)</strong>${tokStr}</span>
+              <span class="badge badge-teal">PCT · 100%</span>
+            `;
+            updateHideFpBtn();
+            refreshViews();
+          }
+        }
+      }
+    } catch (err) {
+      govBanner.className = "gov-banner dct";
+      govBanner.innerHTML = `
+        <span>⚠ Pass 1 succeeded, but Pass 2 AI failed: ${escapeHtml(err.message)}</span>
+        <span class="badge badge-red">Pass 2 Error</span>
+      `;
+    }
+  }
 
   // ------------------------------------------------------------------
   // 5. Sidebar Collapse Toggle (Auto-minimizes on QA run for full-screen review)
@@ -251,8 +449,11 @@
     groupMasterChoice = {};
     stagedEdits = {};
     editingIssueId = null;
+    editingDraftText = null;
     activeSegFilter = null;
+    hideFalsePositives = false;
     updateExportXliffBtn();
+    updateHideFpBtn();
 
     emptyState.classList.add("hidden");
     resultsView.classList.remove("hidden");
@@ -286,8 +487,11 @@
 
   function refreshViews() {
     if (!currentResult) return;
-    const activeCount = currentResult.issues.filter((i) => !dismissedIds.has(i.id)).length;
+    const activeCount = currentResult.issues.filter(
+      (i) => !dismissedIds.has(i.id) && !(hideFalsePositives && i.ai_judgement === "false_positive")
+    ).length;
     el("kpiIssues").textContent = activeCount;
+    updateHideFpBtn();
     renderTabs();
     renderActiveTabContent();
   }
@@ -408,6 +612,7 @@
     let filtered = currentResult.issues.filter((iss) => {
       const isDismissed = dismissedIds.has(iss.id);
       if (isReviewedTab ? !isDismissed : isDismissed) return false;
+      if (!isReviewedTab && hideFalsePositives && iss.ai_judgement === "false_positive") return false;
       if (activeSegFilter && iss.seg_id !== activeSegFilter) return false;
       if (!isReviewedTab && activeTab !== "all" && !activeSegFilter && iss.category !== activeTab) return false;
       if (!q) return true;
@@ -870,9 +1075,14 @@
       <div class="gov-box">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
           <h3 style="margin:0;">🛡️ Pass 2 Enterprise AI — Scrubbed &amp; Token-Optimized Pipeline</h3>
-          <button type="button" id="testPass2Btn" class="btn btn-primary" style="padding:7px 14px; font-size:12.5px;">
-            ${g.ai_credentials_configured ? "▶ Run Live Enterprise Pass 2" : "▶ Run Pass 2 (Live with Test Key / Dry-Run)"}
-          </button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <a href="/api/usage-log" class="btn btn-secondary" style="padding:7px 12px; font-size:12.5px; text-decoration:none;" title="Download metadata-only CSV of actual Gemini tokens used across runs (zero client text)">
+              📊 Download EnTech Token Log (.csv)
+            </a>
+            <button type="button" id="testPass2Btn" class="btn btn-primary" style="padding:7px 14px; font-size:12.5px;">
+              ${g.ai_credentials_configured ? "▶ Run Live Pass 2 (.env Key)" : "▶ Run Pass 2 (Live with Test Key / Dry-Run)"}
+            </button>
+          </div>
         </div>
         <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; background:#ffffff; border:1px solid #e5e2ec; border-radius:6px; padding:10px; margin-bottom:12px;">
           <label class="tiny" style="font-weight:700; color:#3b006f;">🧪 Dev Test Gemini Key (in-memory only, never saved):</label>

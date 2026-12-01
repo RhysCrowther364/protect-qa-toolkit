@@ -89,6 +89,35 @@
             <p class="tiny muted">Direct / National Filing. AI Pass 2 is hard-blocked by policy. Zero segments can leave local processing.</p>
           </label>
         </div>
+
+        <!-- Upfront PCT Pass 2 API Key & Auto-Run Config (auto-hidden when DCT is selected) -->
+        <div id="pctAiConfigBox" class="pct-ai-box">
+          <div class="pct-ai-header">
+            <strong>🤖 Pass 2 AI Review (PCT Only)</strong>
+            <span class="tiny muted">In-memory only</span>
+          </div>
+          <div class="pct-ai-row">
+            <input type="password" id="startApiKeyInput" placeholder="Paste Developer Gemini API key (optional)" autocomplete="off" style="flex:1;" />
+            <button type="button" id="fetchModelsBtn" class="btn-dismiss" title="Query your key to load all available Gemini models">🔄 Models</button>
+          </div>
+          <div class="pct-ai-row">
+            <select id="startModelSelect" class="sort-select" style="flex:1;" title="Gemini model">
+              <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+              <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
+              <option value="gemini-3-flash-preview">gemini-3-flash-preview</option>
+            </select>
+            <select id="startBatchLimit" class="sort-select" title="Batch limit">
+              <option value="0">All Batches</option>
+              <option value="1">1 Batch (≤25)</option>
+              <option value="3">3 Batches (≤75)</option>
+            </select>
+          </div>
+          <div id="modelFetchStatus" class="tiny muted hidden"></div>
+          <label class="inline-check">
+            <input type="checkbox" id="autoRunPass2" checked />
+            Auto-run Pass 2 immediately after Pass 1
+          </label>
+        </div>
       </section>
 
       <section class="card">
@@ -189,6 +218,9 @@
           <div class="results-toolbar">
             <div class="tabs" id="resultTabs"></div>
             <div class="toolbar-right">
+              <button type="button" id="hideFpBtn" class="btn-fp-toggle hidden" title="Hide items marked false_positive by Pass 2 AI">
+                Hide AI False Positives (0)
+              </button>
               <select id="sortSelect" class="sort-select" title="Sort issues">
                 <option value="default">Sort: Category &amp; Groups</option>
                 <option value="seg_asc">Sort: SEG # (Ascending)</option>

@@ -1,23 +1,28 @@
 from __future__ import annotations
 
 import json
+import os
 import time
 import uuid
 from pathlib import Path
 from typing import Dict, List, Optional
 
 from fastapi import Body, FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from .env_loader import load_local_env
 from .exporter import build_excel_report
 from .models import AnalysisResponse, FileSummary, JobType, Pass2RunResult, Segment, TermEntry
-from .pass2_service import execute_pass2_review
+from .pass2_service import USAGE_LOG_PATH, execute_pass2_review, execute_pass2_stream, is_enterprise_ai_configured
 from .qa_engine import CATEGORY_META, run_qa_analysis
 from .sample_data import SAMPLE_SDLXLIFF_NAME, SAMPLE_SDLXLIFF_XML
 from .xliff_parser import parse_termlist_bytes, parse_xliff_bytes
 from .xliff_updater import build_updated_xliff_package
+
+# Load local gitignored .env (if present) so EnTech dev key stays loaded automatically
+load_local_env()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = BASE_DIR / "frontend"
@@ -62,6 +67,10 @@ class Pass2RunRequest(BaseModel):
     max_batches: Optional[int] = None
 
 
+class ListModelsRequest(BaseModel):
+    api_key: Optional[str] = None
+
+
 @app.get("/")
 def serve_index() -> FileResponse:
     return FileResponse(str(FRONTEND_DIR / "index.html"))
@@ -89,6 +98,8 @@ def get_categories():
             "RejectedSignOff",
             "ApprovedSignOff",
         ],
+        "ai_configured": is_enterprise_ai_configured(),
+        "default_model": os.getenv("QA_AI_MODEL", "gemini-2.5-flash").strip(),
     }
 
 
@@ -219,6 +230,48 @@ async def run_demo_sample(
     return result
 
 
+@app.post("/api/models")
+def list_available_models(req: Optional[ListModelsRequest] = Body(default=None)):
+    """
+    Query Gemini's /v1beta/models endpoint using the provided key or the server's .env key
+    so the UI dynamically lists all generateContent-capable models without exposing the key.
+    """
+    import urllib.request
+    import urllib.error
+
+    key = ((req.api_key if req else None) or "").strip() or os.getenv("QA_AI_API_KEY", "").strip()
+    if not key:
+        raise HTTPException(status_code=400, detail="API key is required to fetch models.")
+
+    url = f"https://generativelanguage.googleapis.com/v1beta/models?key={key}&pageSize=100"
+    try:
+        with urllib.request.urlopen(url, timeout=15) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode("utf-8", errors="replace")[:250]
+        raise HTTPException(status_code=exc.code, detail=f"Gemini API error: {body}")
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Failed to query Gemini models: {exc}")
+
+    models = []
+    for m in data.get("models", []):
+        methods = m.get("supportedGenerationMethods") or []
+        if "generateContent" not in methods:
+            continue
+        raw_name = m.get("name") or ""
+        model_id = raw_name.replace("models/", "", 1)
+        if "gemini" not in model_id.lower():
+            continue
+        models.append({
+            "id": model_id,
+            "display_name": m.get("displayName") or model_id,
+        })
+
+    # Sort newest/highest version first
+    models.sort(key=lambda x: x["id"], reverse=True)
+    return {"models": models}
+
+
 @app.post("/api/pass2/{run_id}", response_model=Pass2RunResult)
 def run_pass2(run_id: str, req: Optional[Pass2RunRequest] = Body(default=None)) -> Pass2RunResult:
     """
@@ -237,6 +290,27 @@ def run_pass2(run_id: str, req: Optional[Pass2RunRequest] = Body(default=None)) 
         )
     except PermissionError as exc:
         raise HTTPException(status_code=403, detail=str(exc))
+
+
+@app.post("/api/pass2-stream/{run_id}")
+def run_pass2_stream(run_id: str, req: Optional[Pass2RunRequest] = Body(default=None)):
+    """
+    Stream real-time Pass 2 batch progress (NDJSON) for the UI progress bar.
+    Returns 403 Forbidden for DCT jobs (hard backend governance enforcement).
+    """
+    result = _RUN_CACHE.get(run_id)
+    if not result:
+        raise HTTPException(status_code=404, detail="QA run not found or expired. Please re-run Pass 1.")
+    if result.governance.job_type != JobType.PCT:
+        raise HTTPException(status_code=403, detail="Pass 2 AI Review is strictly blocked for DCT jobs by governance policy.")
+
+    gen = execute_pass2_stream(
+        result,
+        override_api_key=req.api_key if req else None,
+        override_model=req.model if req else None,
+        max_batches=req.max_batches if req else None,
+    )
+    return StreamingResponse(gen, media_type="application/x-ndjson")
 
 
 @app.post("/api/export-xliff/{run_id}")
@@ -268,6 +342,18 @@ def export_updated_xliff(run_id: str, req: ExportXliffRequest = Body(...)) -> Re
         "X-Skipped-Segments": ",".join(skipped),
     }
     return Response(content=content, media_type=media_type, headers=headers)
+
+
+@app.get("/api/usage-log")
+def download_usage_log() -> Response:
+    """Download metadata-only token usage CSV (zero client text) for EnTech cost validation."""
+    if not USAGE_LOG_PATH.exists():
+        raise HTTPException(status_code=404, detail="No Pass 2 runs logged yet.")
+    return Response(
+        content=USAGE_LOG_PATH.read_bytes(),
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="Protect_QA_Token_Usage_Log.csv"'},
+    )
 
 
 @app.get("/api/export/{run_id}")

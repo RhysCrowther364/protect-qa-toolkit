@@ -1,10 +1,17 @@
 from __future__ import annotations
 
+import concurrent.futures
+import csv
+import datetime
 import json
 import os
+from pathlib import Path
+import time
 import urllib.request
 import urllib.error
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Iterator, List, Optional, Tuple
+
+USAGE_LOG_PATH = Path(__file__).resolve().parent.parent / "usage_log.csv"
 
 from .models import (
     AnalysisResponse,
@@ -196,8 +203,62 @@ def is_enterprise_ai_configured() -> bool:
     )
 
 
-def _call_gemini_native(api_key: str, model: str, system_prompt: str, user_json: str) -> str:
-    """Call Google Gemini Generative Language API (:generateContent) with structured JSON output."""
+def _record_usage_log(
+    run_id: str,
+    job_type: str,
+    model: str,
+    segments_checked: int,
+    eligible_issues: int,
+    unique_items: int,
+    batches_run: int,
+    prompt_tokens: int,
+    output_tokens: int,
+    total_tokens: int,
+    naive_est_tokens: int,
+) -> None:
+    """Append metadata-only token telemetry (ZERO client text or filenames) to usage_log.csv for EnTech."""
+    write_header = not USAGE_LOG_PATH.exists()
+    savings_pct = round((1.0 - (total_tokens / naive_est_tokens)) * 100, 1) if naive_est_tokens > 0 and total_tokens > 0 else 0.0
+    try:
+        with USAGE_LOG_PATH.open("a", newline="", encoding="utf-8") as f:
+            writer = csv.writer(f)
+            if write_header:
+                writer.writerow([
+                    "timestamp_utc",
+                    "run_id",
+                    "job_type",
+                    "model",
+                    "segments_checked",
+                    "pass2_eligible_issues",
+                    "unique_items_sent",
+                    "batches_run",
+                    "actual_input_tokens",
+                    "actual_output_tokens",
+                    "actual_total_tokens",
+                    "naive_vba_est_tokens",
+                    "actual_token_savings_pct",
+                ])
+            writer.writerow([
+                datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+                run_id,
+                job_type,
+                model,
+                segments_checked,
+                eligible_issues,
+                unique_items,
+                batches_run,
+                prompt_tokens,
+                output_tokens,
+                total_tokens,
+                naive_est_tokens,
+                savings_pct,
+            ])
+    except Exception:
+        pass
+
+
+def _call_gemini_native(api_key: str, model: str, system_prompt: str, user_json: str) -> Tuple[str, Dict[str, int]]:
+    """Call Google Gemini Generative Language API (:generateContent) and return (text, usage_dict)."""
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
     body = {
         "system_instruction": {"parts": [{"text": system_prompt}]},
@@ -215,11 +276,16 @@ def _call_gemini_native(api_key: str, model: str, system_prompt: str, user_json:
     )
     with urllib.request.urlopen(req, timeout=120) as resp:
         raw_json = json.loads(resp.read().decode("utf-8"))
-    return raw_json["candidates"][0]["content"]["parts"][0]["text"]
+    text = raw_json["candidates"][0]["content"]["parts"][0]["text"]
+    um = raw_json.get("usageMetadata") or {}
+    in_tok = int(um.get("promptTokenCount") or 0)
+    out_tok = int(um.get("candidatesTokenCount") or 0) + int(um.get("thoughtsTokenCount") or 0)
+    tot_tok = int(um.get("totalTokenCount") or (in_tok + out_tok))
+    return text, {"input": in_tok, "output": out_tok, "total": tot_tok}
 
 
-def _call_openai_compat(endpoint: str, api_key: str, model: str, system_prompt: str, user_json: str) -> str:
-    """Call an OpenAI-compatible enterprise gateway endpoint."""
+def _call_openai_compat(endpoint: str, api_key: str, model: str, system_prompt: str, user_json: str) -> Tuple[str, Dict[str, int]]:
+    """Call an OpenAI-compatible enterprise gateway endpoint and return (text, usage_dict)."""
     req_body = json.dumps(
         {
             "model": model,
@@ -242,10 +308,14 @@ def _call_openai_compat(endpoint: str, api_key: str, model: str, system_prompt: 
     )
     with urllib.request.urlopen(req, timeout=120) as resp:
         raw_json = json.loads(resp.read().decode("utf-8"))
+    usage = raw_json.get("usage") or {}
+    in_tok = int(usage.get("prompt_tokens") or 0)
+    out_tok = int(usage.get("completion_tokens") or 0)
+    tot_tok = int(usage.get("total_tokens") or (in_tok + out_tok))
     if "choices" in raw_json:
-        return raw_json["choices"][0]["message"]["content"]
+        return raw_json["choices"][0]["message"]["content"], {"input": in_tok, "output": out_tok, "total": tot_tok}
     if "candidates" in raw_json:
-        return raw_json["candidates"][0]["content"]["parts"][0]["text"]
+        return raw_json["candidates"][0]["content"]["parts"][0]["text"], {"input": in_tok, "output": out_tok, "total": tot_tok}
     raise ValueError("Unexpected AI response structure.")
 
 
@@ -304,19 +374,52 @@ def execute_pass2_review(
     verdicts_applied = 0
     errors_encountered: List[str] = []
 
-    for batch in run_batches:
+    def _run_one_batch(batch: Pass2BatchPreview) -> Tuple[int, Optional[str], Dict[str, int], Optional[str]]:
         user_json = json.dumps(batch.wire_payload, ensure_ascii=False, separators=(",", ":"))
-        try:
-            if use_gemini_native:
-                content = _call_gemini_native(api_key, model, batch.system_prompt, user_json)
-            else:
-                content = _call_openai_compat(endpoint, api_key, model, batch.system_prompt, user_json)
-        except urllib.error.HTTPError as exc:
-            err_body = exc.read().decode("utf-8", errors="replace")[:300]
-            errors_encountered.append(f"Batch {batch.batch_number}: HTTP {exc.code} — {err_body}")
-            continue
-        except Exception as exc:
-            errors_encountered.append(f"Batch {batch.batch_number}: {exc}")
+        last_err = None
+        for attempt in range(3):
+            try:
+                if use_gemini_native:
+                    content, usage = _call_gemini_native(api_key, model, batch.system_prompt, user_json)
+                else:
+                    content, usage = _call_openai_compat(endpoint, api_key, model, batch.system_prompt, user_json)
+                return batch.batch_number, content, usage, None
+            except urllib.error.HTTPError as exc:
+                err_body = exc.read().decode("utf-8", errors="replace")[:300]
+                last_err = f"Batch {batch.batch_number}: HTTP {exc.code} — {err_body}"
+                if exc.code in (429, 500, 503) and attempt < 2:
+                    time.sleep(1.5 * (attempt + 1))
+                    continue
+                return batch.batch_number, None, {}, last_err
+            except Exception as exc:
+                last_err = f"Batch {batch.batch_number}: {exc}"
+                if attempt < 2:
+                    time.sleep(1.0 * (attempt + 1))
+                    continue
+                return batch.batch_number, None, {}, last_err
+        return batch.batch_number, None, {}, last_err
+
+    # Execute up to 4 batches concurrently for fast 2-pass turnaround while respecting rate limits
+    max_workers = min(4, max(1, len(run_batches)))
+    raw_results: List[Tuple[int, Optional[str], Dict[str, int], Optional[str]]] = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as pool:
+        futures = [pool.submit(_run_one_batch, b) for b in run_batches]
+        for fut in concurrent.futures.as_completed(futures):
+            raw_results.append(fut.result())
+
+    raw_results.sort(key=lambda x: x[0])
+
+    j_map = {"err": "true_issue", "true_issue": "true_issue", "fp": "false_positive", "false_positive": "false_positive", "rev": "needs_review", "needs_review": "needs_review"}
+    a_map = {"fix": "revise", "revise": "revise", "keep": "keep", "check": "verify_with_glossary"}
+    actual_in = actual_out = actual_tot = 0
+
+    for b_num, content, usage, err_msg in raw_results:
+        actual_in += usage.get("input", 0)
+        actual_out += usage.get("output", 0)
+        actual_tot += usage.get("total", 0)
+        if err_msg or not content:
+            if err_msg:
+                errors_encountered.append(err_msg)
             continue
 
         cleaned = content.strip()
@@ -327,14 +430,11 @@ def execute_pass2_review(
         try:
             parsed = json.loads(cleaned)
         except json.JSONDecodeError as exc:
-            errors_encountered.append(f"Batch {batch.batch_number}: JSON parse error ({exc})")
+            errors_encountered.append(f"Batch {b_num}: JSON parse error ({exc})")
             continue
 
         if isinstance(parsed, dict):
             parsed = parsed.get("items") or parsed.get("results") or [parsed]
-
-        j_map = {"err": "true_issue", "true_issue": "true_issue", "fp": "false_positive", "false_positive": "false_positive", "rev": "needs_review", "needs_review": "needs_review"}
-        a_map = {"fix": "revise", "revise": "revise", "keep": "keep", "check": "verify_with_glossary"}
 
         for v in parsed:
             if not isinstance(v, dict):
@@ -354,7 +454,15 @@ def execute_pass2_review(
                             iss.suggestion_source = "ai"
                     verdicts_applied += 1
 
-    msg = f"Pass 2 AI ({model}) completed: {verdicts_applied} issue(s) triaged across {len(run_batches)}/{len(batches)} batch(es)."
+    if actual_tot > 0:
+        _record_usage_log(
+            result.run_id, result.governance.job_type.value, model,
+            result.governance.segments_checked, budget.raw_eligible_issues,
+            sum(b.item_count for b in run_batches), len(run_batches),
+            actual_in, actual_out, actual_tot, budget.naive_estimated_tokens,
+        )
+
+    msg = f"Pass 2 AI ({model}) completed: {verdicts_applied} issue(s) triaged across {len(run_batches)}/{len(batches)} batch(es) · Actual tokens: {actual_tot:,} ({actual_in:,} in / {actual_out:,} out)."
     if errors_encountered:
         msg += " Warnings: " + " | ".join(errors_encountered[:2])
 
@@ -367,3 +475,160 @@ def execute_pass2_review(
         verdicts_applied=verdicts_applied,
         updated_issues=result.issues,
     )
+
+
+def execute_pass2_stream(
+    result: AnalysisResponse,
+    override_api_key: Optional[str] = None,
+    override_model: Optional[str] = None,
+    max_batches: Optional[int] = None,
+) -> Iterator[str]:
+    """
+    Streaming NDJSON version of Pass 2 AI review so the browser displays a real-time
+    batch-by-batch progress bar as concurrent batches finish.
+    """
+    if result.governance.job_type != JobType.PCT:
+        raise PermissionError("Pass 2 AI Review is strictly blocked for DCT jobs by governance policy.")
+
+    batches, budget, item_to_issue_ids = build_pass2_plan(result.issues, result.governance.job_type)
+    if not batches:
+        yield json.dumps({"type": "done", "mode": "no_eligible_items", "message": "No Pass 2 eligible token hits to review.", "verdicts_applied": 0, "updated_issues": [i.model_dump() for i in result.issues]}) + "\n"
+        return
+
+    api_key = (override_api_key or "").strip() or os.getenv("QA_AI_API_KEY", "").strip()
+    env_enabled = is_enterprise_ai_configured()
+    if not api_key or (not override_api_key and not env_enabled):
+        yield json.dumps({
+            "type": "done",
+            "mode": "dry_run_no_credentials",
+            "message": f"Dry-run ready: {budget.batch_count} scrubbed batch(es), {budget.token_savings_pct}% token savings.",
+            "verdicts_applied": 0,
+            "updated_issues": [i.model_dump() for i in result.issues],
+        }) + "\n"
+        return
+
+    endpoint = os.getenv("QA_AI_ENDPOINT", "").strip()
+    model = (override_model or "").strip() or os.getenv("QA_AI_MODEL", "gemini-2.5-flash").strip()
+    use_gemini_native = (not endpoint) or ("generativelanguage.googleapis.com" in endpoint)
+
+    run_batches = batches[:max_batches] if (max_batches and max_batches > 0) else batches
+    total_b = len(run_batches)
+    issue_by_id = {iss.id: iss for iss in result.issues}
+    verdicts_applied = 0
+    errors_encountered: List[str] = []
+
+    yield json.dumps({
+        "type": "start",
+        "model": model,
+        "total_batches": total_b,
+        "total_items": sum(b.item_count for b in run_batches),
+    }) + "\n"
+
+    def _run_one(batch: Pass2BatchPreview) -> Tuple[int, Optional[str], Dict[str, int], Optional[str]]:
+        user_json = json.dumps(batch.wire_payload, ensure_ascii=False, separators=(",", ":"))
+        last_err = None
+        for attempt in range(3):
+            try:
+                if use_gemini_native:
+                    content, usage = _call_gemini_native(api_key, model, batch.system_prompt, user_json)
+                else:
+                    content, usage = _call_openai_compat(endpoint, api_key, model, batch.system_prompt, user_json)
+                return batch.batch_number, content, usage, None
+            except urllib.error.HTTPError as exc:
+                err_body = exc.read().decode("utf-8", errors="replace")[:300]
+                last_err = f"Batch {batch.batch_number}: HTTP {exc.code} — {err_body}"
+                if exc.code in (429, 500, 503) and attempt < 2:
+                    time.sleep(1.5 * (attempt + 1))
+                    continue
+                return batch.batch_number, None, {}, last_err
+            except Exception as exc:
+                last_err = f"Batch {batch.batch_number}: {exc}"
+                if attempt < 2:
+                    time.sleep(1.0 * (attempt + 1))
+                    continue
+                return batch.batch_number, None, {}, last_err
+        return batch.batch_number, None, {}, last_err
+
+    j_map = {"err": "true_issue", "true_issue": "true_issue", "fp": "false_positive", "false_positive": "false_positive", "rev": "needs_review", "needs_review": "needs_review"}
+    a_map = {"fix": "revise", "revise": "revise", "keep": "keep", "check": "verify_with_glossary"}
+
+    completed = 0
+    actual_in = actual_out = actual_tot = 0
+    max_workers = min(4, max(1, total_b))
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as pool:
+        futures = [pool.submit(_run_one, b) for b in run_batches]
+        for fut in concurrent.futures.as_completed(futures):
+            completed += 1
+            b_num, content, usage, err_msg = fut.result()
+            actual_in += usage.get("input", 0)
+            actual_out += usage.get("output", 0)
+            actual_tot += usage.get("total", 0)
+            if err_msg or not content:
+                if err_msg:
+                    errors_encountered.append(err_msg)
+            else:
+                cleaned = content.strip()
+                if cleaned.startswith("```"):
+                    lines = cleaned.splitlines()
+                    cleaned = "\n".join(lines[1:-1] if lines[-1].strip() == "```" else lines[1:]).strip()
+                try:
+                    parsed = json.loads(cleaned)
+                    if isinstance(parsed, dict):
+                        parsed = parsed.get("items") or parsed.get("results") or [parsed]
+                    for v in parsed:
+                        if not isinstance(v, dict):
+                            continue
+                        item_id = int(v.get("i", 0))
+                        for iss_id in item_to_issue_ids.get(item_id, []):
+                            iss = issue_by_id.get(iss_id)
+                            if iss:
+                                iss.ai_judgement = j_map.get(str(v.get("j", "")).lower(), "needs_review")
+                                iss.ai_confidence = int(v.get("f", 50))
+                                iss.ai_action = a_map.get(str(v.get("a", "")).lower(), "verify_with_glossary")
+                                iss.ai_reason = str(v.get("r", ""))
+                                if iss.ai_judgement == "true_issue":
+                                    patched = _apply_local_patch(iss.target, v.get("p"))
+                                    if patched:
+                                        iss.suggested_target = patched
+                                        iss.suggestion_source = "ai"
+                                verdicts_applied += 1
+                except json.JSONDecodeError as exc:
+                    errors_encountered.append(f"Batch {b_num}: JSON parse error ({exc})")
+
+            true_cnt = sum(1 for i in result.issues if i.ai_judgement == "true_issue")
+            fp_cnt = sum(1 for i in result.issues if i.ai_judgement == "false_positive")
+            yield json.dumps({
+                "type": "progress",
+                "completed_batches": completed,
+                "total_batches": total_b,
+                "pct": round((completed / total_b) * 100),
+                "verdicts_applied": verdicts_applied,
+                "true_issues": true_cnt,
+                "false_positives": fp_cnt,
+                "actual_input_tokens": actual_in,
+                "actual_output_tokens": actual_out,
+                "actual_total_tokens": actual_tot,
+            }) + "\n"
+
+    if actual_tot > 0:
+        _record_usage_log(
+            result.run_id, result.governance.job_type.value, model,
+            result.governance.segments_checked, budget.raw_eligible_issues,
+            sum(b.item_count for b in run_batches), total_b,
+            actual_in, actual_out, actual_tot, budget.naive_estimated_tokens,
+        )
+
+    msg = f"Pass 2 AI ({model}) completed: {verdicts_applied} issue(s) triaged across {total_b}/{len(batches)} batch(es) · Actual tokens: {actual_tot:,} ({actual_in:,} in / {actual_out:,} out)."
+    if errors_encountered:
+        msg += " Warnings: " + " | ".join(errors_encountered[:2])
+
+    yield json.dumps({
+        "type": "done",
+        "mode": "live" if verdicts_applied > 0 else "error",
+        "message": msg,
+        "verdicts_applied": verdicts_applied,
+        "actual_input_tokens": actual_in,
+        "actual_output_tokens": actual_out,
+        "actual_total_tokens": actual_tot,
+        "updated_issues": [i.model_dump() for i in result.issues],
+    }, ensure_ascii=False) + "\n"

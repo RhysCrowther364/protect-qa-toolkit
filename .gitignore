@@ -10,8 +10,10 @@ _venv/
 # Environment & Secrets (never commit credentials!)
 .env
 .env.*
+!.env.example
 *.key
 *.pem
+usage_log.csv
 
 # Client / Temporary Files (never commit client patent files!)
 *.sdlxliff
