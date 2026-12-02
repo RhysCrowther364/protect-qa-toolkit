@@ -170,26 +170,179 @@ def parse_xliff_bytes(file_name: str, data: bytes) -> Tuple[List[Segment], str, 
     return segments, file_src_lang, file_tgt_lang
 
 
-def parse_termlist_bytes(file_name: str, data: bytes) -> List[TermEntry]:
-    """Parse an optional Term List from .xlsx or .csv (Cols: Source, Target, [Regex Y/N])."""
+# Language name / code aliases for auto-detecting columns in multi-language Trados Enterprise Excel termbases
+_LANG_HEADER_ALIASES = {
+    "en": {"en", "en-us", "en-gb", "english", "eng", "source", "source term", "sourceterm"},
+    "zh": {"zh", "zh-cn", "zh-tw", "zh-hk", "chinese", "chs", "cht", "simplified chinese", "traditional chinese", "中文"},
+    "ja": {"ja", "ja-jp", "japanese", "jp", "jpn", "日本語"},
+    "ko": {"ko", "ko-kr", "korean", "kr", "kor", "한국어"},
+    "de": {"de", "de-de", "de-at", "de-ch", "german", "deu", "ger", "deutsch"},
+    "fr": {"fr", "fr-fr", "fr-ca", "fr-ch", "french", "fra", "fre", "français"},
+    "es": {"es", "es-es", "es-mx", "es-419", "spanish", "spa", "español"},
+    "it": {"it", "it-it", "italian", "ita", "italiano"},
+    "pt": {"pt", "pt-pt", "pt-br", "portuguese", "por", "português"},
+    "nl": {"nl", "nl-nl", "nl-be", "dutch", "nld"},
+    "pl": {"pl", "pl-pl", "polish", "pol", "polski"},
+    "ru": {"ru", "ru-ru", "russian", "rus"},
+    "cs": {"cs", "cs-cz", "czech", "ces"},
+    "ro": {"ro", "ro-ro", "romanian", "ron"},
+    "sv": {"sv", "sv-se", "swedish", "swe"},
+    "tr": {"tr", "tr-tr", "turkish", "tur"},
+}
+
+
+def _lang_base(tag: str) -> str:
+    return (tag or "").strip().lower().replace("_", "-").split("-", 1)[0]
+
+
+def _header_matches_lang(header: str, lang_tag: str) -> bool:
+    if not header or not lang_tag:
+        return False
+    h = header.strip().lower().replace("_", "-")
+    lt = lang_tag.strip().lower().replace("_", "-")
+    if h == lt:
+        return True
+    base = _lang_base(lt)
+    aliases = _LANG_HEADER_ALIASES.get(base, {base})
+    return h in aliases or h.startswith(base + "-")
+
+
+def _parse_tbx_bytes(data: bytes, source_lang: str, target_lang: str) -> List[TermEntry]:
+    """Parse Trados Enterprise / MultiTerm .tbx (v2/v3) or MultiTerm XML termbase."""
+    parser = etree.XMLParser(recover=True, resolve_entities=False, no_network=True)
+    root = etree.fromstring(data, parser=parser)
+    if root is None:
+        return []
+
+    src_base = _lang_base(source_lang)
+    tgt_base = _lang_base(target_lang)
+    entries: List[TermEntry] = []
+
+    concept_nodes = root.xpath(".//*[local-name()='termEntry' or local-name()='conceptEntry']")
+    for cnode in concept_nodes:
+        lang_sets = cnode.xpath("./*[local-name()='langSet' or local-name()='langSec']")
+        src_terms: List[str] = []
+        tgt_ok: List[str] = []
+        tgt_forbidden: List[str] = []
+
+        for ls in lang_sets:
+            ltag = (
+                ls.get("{http://www.w3.org/XML/1998/namespace}lang")
+                or ls.get("lang")
+                or ls.get("xml:lang")
+                or ""
+            )
+            lbase = _lang_base(ltag)
+
+            # Extract term groups (<tig>, <ntig>, <termSec>)
+            t_groups = ls.xpath(".//*[local-name()='tig' or local-name()='ntig' or local-name()='termSec']")
+            if not t_groups:
+                t_groups = [ls]
+
+            found_ok: List[str] = []
+            found_bad: List[str] = []
+            for tg in t_groups:
+                t_els = tg.xpath(".//*[local-name()='term']")
+                # Check administrativeStatus / usage notes for forbidden terms
+                notes = [
+                    "".join(n.itertext()).strip().lower()
+                    for n in tg.xpath(".//*[local-name()='termNote' or local-name()='descrip']")
+                ]
+                is_forbidden = any(
+                    any(bad in nt for bad in ("forbidden", "prohibited", "donotuse", "do not use", "notrecommended", "deprecated"))
+                    for nt in notes
+                )
+                for tel in t_els:
+                    txt = "".join(tel.itertext()).replace("\u00a0", " ").strip()
+                    if not txt:
+                        continue
+                    if is_forbidden:
+                        if txt not in found_bad:
+                            found_bad.append(txt)
+                    else:
+                        if txt not in found_ok:
+                            found_ok.append(txt)
+
+            if src_base and lbase == src_base:
+                src_terms.extend([t for t in found_ok if t not in src_terms])
+            elif tgt_base and lbase == tgt_base:
+                tgt_ok.extend([t for t in found_ok if t not in tgt_ok])
+                tgt_forbidden.extend([t for t in found_bad if t not in tgt_forbidden])
+            elif not src_base and not src_terms:
+                src_terms.extend(found_ok)
+            elif not tgt_base and not tgt_ok:
+                tgt_ok.extend(found_ok)
+                tgt_forbidden.extend(found_bad)
+
+        for st in src_terms:
+            if tgt_ok or tgt_forbidden:
+                entries.append(
+                    TermEntry(
+                        source=st,
+                        target=tgt_ok[0] if tgt_ok else "",
+                        targets=tgt_ok,
+                        forbidden_targets=tgt_forbidden,
+                        is_regex=False,
+                    )
+                )
+
+    entries.sort(key=lambda e: -len(e.source))
+    return entries
+
+
+def parse_termlist_bytes(
+    file_name: str,
+    data: bytes,
+    source_lang: str = "",
+    target_lang: str = "",
+) -> List[TermEntry]:
+    """
+    Parse a Termbase / Term List from:
+      - Trados Enterprise / MultiTerm .tbx or .xml
+      - Multi-language .xlsx (auto-detects Source/Target columns by language header)
+      - Classic 3-column BET Excel/CSV TermList (SourceTerm | TargetTerm | Regex Y/N)
+    """
     entries: List[TermEntry] = []
     lower = file_name.lower()
+
+    if lower.endswith(".tbx") or lower.endswith(".xml"):
+        return _parse_tbx_bytes(data, source_lang, target_lang)
 
     if lower.endswith(".xlsx") or lower.endswith(".xlsm"):
         wb = openpyxl.load_workbook(io.BytesIO(data), read_only=True, data_only=True)
         ws = wb.active
-        for row_idx, row in enumerate(ws.iter_rows(values_only=True), start=1):
-            if not row or len(row) < 2:
-                continue
-            src = str(row[0] or "").replace("\u00a0", " ").strip()
-            tgt = str(row[1] or "").replace("\u00a0", " ").strip()
-            flag = str(row[2] or "").strip().lower() if len(row) > 2 else ""
-            if not src or not tgt:
-                continue
-            if row_idx == 1 and src.lower() in ("source", "source term", "src", "term"):
-                continue
-            entries.append(TermEntry(source=src, target=tgt, is_regex=(flag == "y")))
+        rows = list(ws.iter_rows(values_only=True))
         wb.close()
+        if not rows:
+            return []
+
+        header = [str(c or "").strip() for c in rows[0]]
+        src_col, tgt_col, regex_col = 0, 1, 2
+        start_row = 0
+
+        # Detect multi-language Excel termbase headers (e.g. en-US, zh-CN, de-DE)
+        matched_src = next((i for i, h in enumerate(header) if _header_matches_lang(h, source_lang)), None)
+        matched_tgt = next((i for i, h in enumerate(header) if i != matched_src and _header_matches_lang(h, target_lang)), None)
+
+        if matched_src is not None and matched_tgt is not None:
+            src_col, tgt_col = matched_src, matched_tgt
+            regex_col = next((i for i, h in enumerate(header) if "regex" in h.lower()), -1)
+            start_row = 1
+        elif header and header[0].lower() in ("source", "source term", "sourceterm", "src", "term"):
+            start_row = 1
+
+        for row in rows[start_row:]:
+            if not row or max(src_col, tgt_col) >= len(row):
+                continue
+            src = str(row[src_col] or "").replace("\u00a0", " ").strip()
+            tgt_raw = str(row[tgt_col] or "").replace("\u00a0", " ").strip()
+            flag = str(row[regex_col] or "").strip().lower() if (regex_col >= 0 and regex_col < len(row)) else ""
+            if not src or not tgt_raw:
+                continue
+            is_rx = flag == "y"
+            tgt_list = [tgt_raw] if is_rx else [p.strip() for p in tgt_raw.split("|") if p.strip()]
+            entries.append(TermEntry(source=src, target=tgt_list[0], targets=tgt_list, is_regex=is_rx))
+
     elif lower.endswith(".csv") or lower.endswith(".tsv"):
         text = data.decode("utf-8-sig", errors="replace")
         delim = "\t" if lower.endswith(".tsv") else ","
@@ -198,13 +351,15 @@ def parse_termlist_bytes(file_name: str, data: bytes) -> List[TermEntry]:
             if len(row) < 2:
                 continue
             src = row[0].replace("\u00a0", " ").strip()
-            tgt = row[1].replace("\u00a0", " ").strip()
+            tgt_raw = row[1].replace("\u00a0", " ").strip()
             flag = row[2].strip().lower() if len(row) > 2 else ""
-            if not src or not tgt:
+            if not src or not tgt_raw:
                 continue
-            if row_idx == 1 and src.lower() in ("source", "source term", "src", "term"):
+            if row_idx == 1 and src.lower() in ("source", "source term", "sourceterm", "src", "term"):
                 continue
-            entries.append(TermEntry(source=src, target=tgt, is_regex=(flag == "y")))
+            is_rx = flag == "y"
+            tgt_list = [tgt_raw] if is_rx else [p.strip() for p in tgt_raw.split("|") if p.strip()]
+            entries.append(TermEntry(source=src, target=tgt_list[0], targets=tgt_list, is_regex=is_rx))
 
     # Sort non-regex first, longest source first (matches V_Sort.bas behavior)
     entries.sort(key=lambda e: (1 if e.is_regex else 0, -len(e.source)))

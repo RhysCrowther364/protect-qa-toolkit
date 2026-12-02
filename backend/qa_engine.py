@@ -239,6 +239,28 @@ RE_MIXED_PUNCT = regex.compile(r"([,.;:!?，：。；！？])([,.;:!?，：。�
 RE_DUP_SPACE = regex.compile(r"[ \u00a0]{2,}")
 
 
+RE_HAS_CJK = regex.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]")
+
+
+def _count_literal_term(term: str, text: str, case_sensitive: bool) -> int:
+    """
+    Count literal term occurrences safely across BOTH CJK and European languages:
+    - CJK terms (Chinese/Japanese/Korean) have no spaces between words -> substring count.
+    - European / Latin terms -> Unicode letter boundary (?<!\\p{L})...(?!\\p{L}) to avoid 'art' matching 'part'.
+    """
+    if not term or not text:
+        return 0
+    flags = 0 if case_sensitive else regex.IGNORECASE
+    if RE_HAS_CJK.search(term):
+        return len(regex.findall(regex.escape(term), text, flags))
+    pat = (
+        (r"(?<!\p{L})" if term[0].isalpha() else "")
+        + regex.escape(term)
+        + (r"(?!\p{L})" if term[-1].isalpha() else "")
+    )
+    return len(regex.findall(pat, text, flags))
+
+
 def _is_cjk(lang: str) -> bool:
     return any((lang or "").lower().startswith(p) for p in CJK_LANG_PREFIXES)
 
@@ -448,51 +470,83 @@ def run_qa_analysis(
                         group_size=len(group),
                     )
 
+    # Build fast lookup from loaded Termbase for cross-category false-positive suppression
+    # (e.g. if an ALL-CAPS acronym is explicitly mapped in the China/EU termbase, don't flag it in ALL CAPS)
+    tb_source_to_targets: Dict[str, List[str]] = defaultdict(list)
+    if terms:
+        for t in terms:
+            if not t.is_regex and t.source:
+                tlist = t.targets if t.targets else ([t.target] if t.target else [])
+                tb_source_to_targets[t.source.strip().lower()].extend(tlist)
+
+    def has_termbase_equivalent(token: str, target_text: str) -> bool:
+        alts = tb_source_to_targets.get(token.strip().lower())
+        if not alts:
+            return False
+        for alt in alts:
+            if _count_literal_term(alt, target_text, case_sensitive=False) > 0:
+                return True
+        return False
+
     # ------------------------------------------------------------------
-    # 2. TERM VERIFY
+    # 2. TERM VERIFY (CJK-safe + European boundaries + TBX Synonyms & Forbidden Terms)
     # ------------------------------------------------------------------
     if "term_verify" in selected and terms:
         compiled_terms = []
         for t in terms:
+            t_list = t.targets if t.targets else ([t.target] if t.target else [])
             if t.is_regex:
                 try:
                     ps = regex.compile(t.source, regex.IGNORECASE)
-                    pt = regex.compile(t.target, regex.IGNORECASE)
-                    compiled_terms.append((t, ps, pt))
+                    pt_list = [regex.compile(x, regex.IGNORECASE) for x in t_list if x]
+                    compiled_terms.append((t, t_list, ps, pt_list))
                 except regex.error:
                     continue
             else:
-                compiled_terms.append((t, None, None))
+                compiled_terms.append((t, t_list, None, []))
 
         for seg in checked_segments:
             ss, ts = seg.source.strip(), seg.target.strip()
             if not ss or not ts or ss == ts:
                 continue
-            for t, ps, pt in compiled_terms:
-                if t.is_regex and ps and pt:
+            for t, t_list, ps, pt_list in compiled_terms:
+                if t.is_regex and ps:
                     sc = len(ps.findall(ss))
-                    tc = len(pt.findall(ts))
+                    tc = sum(len(pt.findall(ts)) for pt in pt_list)
                 else:
-                    # Case-sensitive if term has uppercase letters, else case-insensitive
-                    has_upper = any(ch.isupper() for ch in t.source + t.target)
-                    flags = 0 if has_upper else regex.IGNORECASE
-                    # Use Unicode-aware boundaries when term starts/ends with word char
-                    s_pat = (r"(?<!\p{L})" if t.source[0].isalpha() else "") + regex.escape(t.source) + (r"(?!\p{L})" if t.source[-1].isalpha() else "")
-                    t_pat = (r"(?<!\p{L})" if t.target[0].isalpha() else "") + regex.escape(t.target) + (r"(?!\p{L})" if t.target[-1].isalpha() else "")
-                    sc = len(regex.findall(s_pat, ss, flags))
-                    tc = len(regex.findall(t_pat, ts, flags))
+                    has_upper = any(ch.isupper() for ch in t.source + "".join(t_list))
+                    sc = _count_literal_term(t.source, ss, case_sensitive=has_upper)
+                    tc = sum(_count_literal_term(tt, ts, case_sensitive=has_upper) for tt in t_list)
 
+                # Check forbidden target terms when source term appears
+                if sc > 0 and t.forbidden_targets:
+                    for bad_t in t.forbidden_targets:
+                        if _count_literal_term(bad_t, ts, case_sensitive=False) > 0:
+                            pref = t_list[0] if t_list else ""
+                            sugg_bad = seg.target.replace(bad_t, pref, 1) if pref and bad_t in seg.target else None
+                            add_issue(
+                                "term_verify",
+                                seg,
+                                f"Forbidden: {bad_t}",
+                                f"Forbidden termbase translation '{bad_t}' used for '{t.source}'." + (f" Preferred: '{pref}'." if pref else ""),
+                                severity="error",
+                                suggested_target=sugg_bad,
+                            )
+
+                if not t_list:
+                    continue
                 if sc != tc and (sc > 0 or tc > 0):
+                    tgt_disp = " / ".join(t_list[:3])
                     if sc > tc:
-                        detail = f"Source term '{t.source}' appears {sc}x, target term '{t.target}' appears {tc}x."
+                        detail = f"Source term '{t.source}' appears {sc}x, approved target '{tgt_disp}' appears {tc}x."
                         sev = "error"
                     elif sc == 0 and tc > 0:
-                        detail = f"Target term '{t.target}' appears {tc}x without source term '{t.source}'."
+                        detail = f"Target term '{tgt_disp}' appears {tc}x without source term '{t.source}'."
                         sev = "info"
                     else:
-                        detail = f"Target term '{t.target}' appears more often ({tc}x) than source '{t.source}' ({sc}x)."
+                        detail = f"Target term '{tgt_disp}' appears more often ({tc}x) than source '{t.source}' ({sc}x)."
                         sev = "warning"
-                    add_issue("term_verify", seg, f"{t.source} → {t.target} ({sc}:{tc})", detail, severity=sev)
+                    add_issue("term_verify", seg, f"{t.source} → {tgt_disp} ({sc}:{tc})", detail, severity=sev)
 
     # ------------------------------------------------------------------
     # 3. ALL CAPS (Unicode-aware, filters ALL-CAPS patent headings to avoid noise,
@@ -529,6 +583,8 @@ def run_qa_analysis(
                 if has_rte_equivalent(tok, ts, seg.target_lang):
                     continue
                 if has_eu_acronym_equivalent(tok, ts):
+                    continue
+                if has_termbase_equivalent(tok, ts):
                     continue
                 missing.append(tok)
 
@@ -594,7 +650,7 @@ def run_qa_analysis(
                 # Check case-exact match in target (so lsnr -> Lsnr and SEI -> sei are caught!)
                 if regex.search(rf"(?<!\p{{L}}){regex.escape(p_abbr)}(?!\p{{L}})", ts):
                     continue
-                if has_rte_equivalent(p_abbr, ts, seg.target_lang) or has_eu_acronym_equivalent(p_abbr, ts):
+                if has_rte_equivalent(p_abbr, ts, seg.target_lang) or has_eu_acronym_equivalent(p_abbr, ts) or has_termbase_equivalent(p_abbr, ts):
                     continue
                 if p_abbr not in flagged:
                     flagged.append(p_abbr)

@@ -157,7 +157,14 @@ async def analyze_xliff(
     if termlist is not None:
         t_raw = await termlist.read()
         if t_raw:
-            terms = parse_termlist_bytes(termlist.filename or "termlist.xlsx", t_raw)
+            primary_sl = file_summaries[0].source_lang if file_summaries else ""
+            primary_tl = file_summaries[0].target_lang if file_summaries else ""
+            terms = parse_termlist_bytes(
+                termlist.filename or "termlist.xlsx",
+                t_raw,
+                source_lang=primary_sl,
+                target_lang=primary_tl,
+            )
 
     issues, cat_summaries, governance, checked_count = run_qa_analysis(
         segments=all_segments,

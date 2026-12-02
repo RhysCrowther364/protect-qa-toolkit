@@ -23,7 +23,9 @@ class Segment(BaseModel):
 
 class TermEntry(BaseModel):
     source: str
-    target: str
+    target: str = ""
+    targets: List[str] = Field(default_factory=list)
+    forbidden_targets: List[str] = Field(default_factory=list)
     is_regex: bool = False
 
 
