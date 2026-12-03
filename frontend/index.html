@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Protect QA Toolkit — Trados Enterprise XLIFF Review</title>
-  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="/static/styles.css?v=2" />
 </head>
 <body>
   <header class="topbar">
@@ -21,6 +21,9 @@
         </div>
       </div>
       <div class="topbar-status">
+        <button type="button" id="userPillBtn" class="btn-sidebar-toggle" title="Signed-in RWS email used for usage &amp; token logging (click to switch)">
+          👤 Sign in (@rws.com)
+        </button>
         <button type="button" id="toggleSidebarBtn" class="btn-sidebar-toggle hidden" title="Show or hide Setup &amp; Files sidebar">
           ☰ Setup / Files
         </button>
@@ -48,6 +51,11 @@
         </div>
 
         <ul id="fileList" class="file-list"></ul>
+
+        <div class="field-stack" style="margin-top:10px;">
+          <label for="jobRefInput" class="tiny muted" style="font-weight:600;">TE Job / Project Reference (for internal usage log only — never sent to AI)</label>
+          <input type="text" id="jobRefInput" placeholder="e.g. TE-2026-04821 (optional)" />
+        </div>
 
         <div class="demo-row">
           <button type="button" id="loadDemoBtn" class="btn btn-secondary btn-full">
@@ -263,6 +271,28 @@
     </section>
   </main>
 
+  <!-- RWS Email Pilot Sign-In Modal -->
+  <div id="loginModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:440px;">
+      <div class="modal-header">
+        <h3>RWS Protect QA — Pilot Sign-In</h3>
+      </div>
+      <form id="loginForm" class="modal-body">
+        <p class="tiny muted" style="margin:0; font-size:12.5px;">
+          Enter your <strong>@rws.com</strong> email address to log your QA runs, job references, and Gemini token usage for EnTech cost tracking.
+        </p>
+        <div class="field-stack">
+          <label for="loginEmailInput" class="tiny" style="font-weight:700; color:#3b006f;">RWS Email Address</label>
+          <input type="email" id="loginEmailInput" placeholder="firstname.lastname@rws.com" required autocomplete="email" style="padding:9px 10px; border:2px solid #cbd5e1; border-radius:6px; font-size:13.5px;" />
+        </div>
+        <div id="loginErrorMsg" class="tiny hidden" style="color:#e50050; font-weight:700;"></div>
+        <div class="modal-actions">
+          <button type="submit" class="btn btn-primary btn-full">Continue to QA Toolkit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Multi-Issue Segment Confirmation Modal -->
   <div id="multiIssueModal" class="modal-backdrop hidden">
     <div class="modal-card">
@@ -274,6 +304,6 @@
     </div>
   </div>
 
-  <script src="/static/app.js"></script>
+  <script src="/static/app.js?v=2"></script>
 </body>
 </html>

@@ -103,6 +103,9 @@ class GovernanceSummary(BaseModel):
     ai_credentials_configured: bool = False
     policy_banner: str
     planned_endpoint: str
+    user_email: str = ""
+    job_ref: str = ""
+    source_word_count: int = 0
     total_segments_parsed: int
     segments_checked: int
     total_issues: int

@@ -7,7 +7,7 @@ import uuid
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from fastapi import Body, FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import Body, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -15,7 +15,7 @@ from pydantic import BaseModel
 from .env_loader import load_local_env
 from .exporter import build_excel_report
 from .models import AnalysisResponse, FileSummary, JobType, Pass2RunResult, Segment, TermEntry
-from .pass2_service import USAGE_LOG_PATH, execute_pass2_review, execute_pass2_stream, is_enterprise_ai_configured
+from .pass2_service import USAGE_LOG_PATH, execute_pass2_review, execute_pass2_stream, is_enterprise_ai_configured, record_usage_log
 from .qa_engine import CATEGORY_META, run_qa_analysis
 from .sample_data import SAMPLE_SDLXLIFF_NAME, SAMPLE_SDLXLIFF_XML
 from .xliff_parser import parse_termlist_bytes, parse_xliff_bytes
@@ -77,7 +77,8 @@ def serve_index() -> FileResponse:
 
 
 @app.get("/api/categories")
-def get_categories():
+def get_categories(request: Request):
+    sso_user = (request.headers.get("X-MS-CLIENT-PRINCIPAL-NAME") or "").strip().lower()
     return {
         "categories": [
             {
@@ -100,14 +101,26 @@ def get_categories():
         ],
         "ai_configured": is_enterprise_ai_configured(),
         "default_model": os.getenv("QA_AI_MODEL", "gemini-2.5-flash").strip(),
+        "sso_user": sso_user,
     }
+
+
+def _resolve_user_email(request: Request, form_email: str) -> str:
+    """Prefer verified Azure Entra ID header when hosted; fall back to validated @rws.com pilot login."""
+    sso = (request.headers.get("X-MS-CLIENT-PRINCIPAL-NAME") or "").strip()
+    if sso:
+        return sso.lower()
+    return (form_email or "").strip().lower()
 
 
 @app.post("/api/analyze", response_model=AnalysisResponse)
 async def analyze_xliff(
+    request: Request,
     files: List[UploadFile] = File(...),
     termlist: Optional[UploadFile] = File(None),
     job_type: JobType = Form(JobType.PCT),
+    user_email: str = Form(""),
+    job_ref: str = Form(""),
     categories: str = Form("[]"),
     statuses: str = Form("[]"),
     skip_locked: bool = Form(False),
@@ -181,6 +194,16 @@ async def analyze_xliff(
 
     elapsed_ms = int((time.perf_counter() - t0) * 1000)
     run_id = uuid.uuid4().hex[:12]
+    resolved_user = _resolve_user_email(request, user_email)
+    governance.user_email = resolved_user
+    governance.job_ref = (job_ref or "").strip()
+
+    # Log Pass 1 local run (0 tokens) so EnTech sees total PCT vs DCT adoption & word counts per user
+    record_usage_log(
+        resolved_user, governance.job_ref, run_id, "pass1_local",
+        job_type.value, "local_only", governance.source_word_count,
+        checked_count, governance.ai_eligible_issues, 0, 0, 0, 0, 0, 0,
+    )
 
     result = AnalysisResponse(
         run_id=run_id,
@@ -196,7 +219,10 @@ async def analyze_xliff(
 
 @app.post("/api/demo", response_model=AnalysisResponse)
 async def run_demo_sample(
+    request: Request,
     job_type: JobType = Form(JobType.PCT),
+    user_email: str = Form(""),
+    job_ref: str = Form("DEMO"),
     categories: str = Form("[]"),
     skip_locked: bool = Form(False),
     min_caps_len: int = Form(2),
@@ -217,6 +243,8 @@ async def run_demo_sample(
 
     elapsed_ms = int((time.perf_counter() - t0) * 1000)
     run_id = uuid.uuid4().hex[:12]
+    governance.user_email = _resolve_user_email(request, user_email)
+    governance.job_ref = (job_ref or "DEMO").strip()
     result = AnalysisResponse(
         run_id=run_id,
         elapsed_ms=elapsed_ms,

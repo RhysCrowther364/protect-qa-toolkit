@@ -203,10 +203,55 @@ def is_enterprise_ai_configured() -> bool:
     )
 
 
-def _record_usage_log(
+USAGE_LOG_HEADERS = [
+    "timestamp_utc",
+    "user_email",
+    "job_ref",
+    "run_id",
+    "stage",
+    "job_type",
+    "model",
+    "source_word_count",
+    "segments_checked",
+    "pass2_eligible_issues",
+    "unique_items_sent",
+    "batches_run",
+    "actual_input_tokens",
+    "actual_output_tokens",
+    "actual_total_tokens",
+    "tokens_per_1k_words",
+    "naive_vba_est_tokens",
+    "actual_token_savings_pct",
+]
+
+
+def _ensure_usage_log_header() -> None:
+    if not USAGE_LOG_PATH.exists():
+        with USAGE_LOG_PATH.open("w", newline="", encoding="utf-8") as f:
+            csv.writer(f).writerow(USAGE_LOG_HEADERS)
+        return
+    # If an older schema exists, rotate it cleanly to usage_log_legacy.csv so columns stay aligned
+    try:
+        first_line = USAGE_LOG_PATH.read_text(encoding="utf-8").splitlines()[0]
+        if "user_email" not in first_line:
+            backup = USAGE_LOG_PATH.with_name("usage_log_legacy.csv")
+            if backup.exists():
+                backup.unlink()
+            USAGE_LOG_PATH.rename(backup)
+            with USAGE_LOG_PATH.open("w", newline="", encoding="utf-8") as f:
+                csv.writer(f).writerow(USAGE_LOG_HEADERS)
+    except Exception:
+        pass
+
+
+def record_usage_log(
+    user_email: str,
+    job_ref: str,
     run_id: str,
+    stage: str,
     job_type: str,
     model: str,
+    source_word_count: int,
     segments_checked: int,
     eligible_issues: int,
     unique_items: int,
@@ -216,33 +261,21 @@ def _record_usage_log(
     total_tokens: int,
     naive_est_tokens: int,
 ) -> None:
-    """Append metadata-only token telemetry (ZERO client text or filenames) to usage_log.csv for EnTech."""
-    write_header = not USAGE_LOG_PATH.exists()
+    """Append metadata-only user/job/token telemetry (ZERO client text or filenames) to usage_log.csv for EnTech."""
     savings_pct = round((1.0 - (total_tokens / naive_est_tokens)) * 100, 1) if naive_est_tokens > 0 and total_tokens > 0 else 0.0
+    tok_per_1k = round((total_tokens / source_word_count) * 1000, 1) if source_word_count > 0 and total_tokens > 0 else 0.0
     try:
+        _ensure_usage_log_header()
         with USAGE_LOG_PATH.open("a", newline="", encoding="utf-8") as f:
-            writer = csv.writer(f)
-            if write_header:
-                writer.writerow([
-                    "timestamp_utc",
-                    "run_id",
-                    "job_type",
-                    "model",
-                    "segments_checked",
-                    "pass2_eligible_issues",
-                    "unique_items_sent",
-                    "batches_run",
-                    "actual_input_tokens",
-                    "actual_output_tokens",
-                    "actual_total_tokens",
-                    "naive_vba_est_tokens",
-                    "actual_token_savings_pct",
-                ])
-            writer.writerow([
+            csv.writer(f).writerow([
                 datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+                user_email or "anonymous",
+                job_ref or "",
                 run_id,
+                stage,
                 job_type,
                 model,
+                source_word_count,
                 segments_checked,
                 eligible_issues,
                 unique_items,
@@ -250,6 +283,7 @@ def _record_usage_log(
                 prompt_tokens,
                 output_tokens,
                 total_tokens,
+                tok_per_1k,
                 naive_est_tokens,
                 savings_pct,
             ])
@@ -258,24 +292,44 @@ def _record_usage_log(
 
 
 def _call_gemini_native(api_key: str, model: str, system_prompt: str, user_json: str) -> Tuple[str, Dict[str, int]]:
-    """Call Google Gemini Generative Language API (:generateContent) and return (text, usage_dict)."""
+    """
+    Call Google Gemini Generative Language API (:generateContent) with thinking disabled
+    (thinkingBudget=0) for fast, low-cost structured QA triage. Falls back gracefully if
+    a specific model rejects thinkingBudget=0.
+    """
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
-    body = {
-        "system_instruction": {"parts": [{"text": system_prompt}]},
-        "contents": [{"role": "user", "parts": [{"text": user_json}]}],
-        "generationConfig": {
-            "temperature": 0.0,
-            "responseMimeType": "application/json",
-        },
+
+    def _post(gen_cfg: Dict[str, Any]) -> Dict[str, Any]:
+        body = {
+            "system_instruction": {"parts": [{"text": system_prompt}]},
+            "contents": [{"role": "user", "parts": [{"text": user_json}]}],
+            "generationConfig": gen_cfg,
+        }
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
+            headers={"Content-Type": "application/json; charset=utf-8"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=120) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+
+    base_cfg: Dict[str, Any] = {
+        "temperature": 0.0,
+        "responseMimeType": "application/json",
     }
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
-        headers={"Content-Type": "application/json; charset=utf-8"},
-        method="POST",
-    )
-    with urllib.request.urlopen(req, timeout=120) as resp:
-        raw_json = json.loads(resp.read().decode("utf-8"))
+    try:
+        raw_json = _post({**base_cfg, "thinkingConfig": {"thinkingBudget": 0}})
+    except urllib.error.HTTPError as exc:
+        if exc.code == 400:
+            # Some preview models use thinkingLevel="MINIMAL" or reject thinkingBudget=0
+            try:
+                raw_json = _post({**base_cfg, "thinkingConfig": {"thinkingLevel": "MINIMAL"}})
+            except urllib.error.HTTPError:
+                raw_json = _post(base_cfg)
+        else:
+            raise
+
     text = raw_json["candidates"][0]["content"]["parts"][0]["text"]
     um = raw_json.get("usageMetadata") or {}
     in_tok = int(um.get("promptTokenCount") or 0)
@@ -455,8 +509,10 @@ def execute_pass2_review(
                     verdicts_applied += 1
 
     if actual_tot > 0:
-        _record_usage_log(
-            result.run_id, result.governance.job_type.value, model,
+        record_usage_log(
+            result.governance.user_email, result.governance.job_ref,
+            result.run_id, "pass2_ai", result.governance.job_type.value, model,
+            result.governance.source_word_count,
             result.governance.segments_checked, budget.raw_eligible_issues,
             sum(b.item_count for b in run_batches), len(run_batches),
             actual_in, actual_out, actual_tot, budget.naive_estimated_tokens,
@@ -611,8 +667,10 @@ def execute_pass2_stream(
             }) + "\n"
 
     if actual_tot > 0:
-        _record_usage_log(
-            result.run_id, result.governance.job_type.value, model,
+        record_usage_log(
+            result.governance.user_email, result.governance.job_ref,
+            result.run_id, "pass2_ai", result.governance.job_type.value, model,
+            result.governance.source_word_count,
             result.governance.segments_checked, budget.raw_eligible_issues,
             sum(b.item_count for b in run_batches), total_b,
             actual_in, actual_out, actual_tot, budget.naive_estimated_tokens,

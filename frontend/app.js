@@ -11,11 +11,18 @@
   let activeSegFilter = null;          // Optional exact SEG filter when clicking "+N other"
   let hideFalsePositives = false;      // Toggle to hide AI-confirmed false_positive hits
   let serverAiConfigured = false;      // True when local .env has QA_AI_ENABLED=true + QA_AI_API_KEY
+  let currentUserEmail = localStorage.getItem("rws_qa_user_email") || "";
 
   const el = (id) => document.getElementById(id);
 
   const mainContainer = el("mainContainer");
   const toggleSidebarBtn = el("toggleSidebarBtn");
+  const userPillBtn = el("userPillBtn");
+  const loginModal = el("loginModal");
+  const loginForm = el("loginForm");
+  const loginEmailInput = el("loginEmailInput");
+  const loginErrorMsg = el("loginErrorMsg");
+  const jobRefInput = el("jobRefInput");
   const sortSelect = el("sortSelect");
   const segFilterBar = el("segFilterBar");
   const exportXliffBtn = el("exportXliffBtn");
@@ -62,11 +69,50 @@
   // ------------------------------------------------------------------
   // 1. Load Category Metadata from Backend
   // ------------------------------------------------------------------
+  function updateUserUI(isSso = false) {
+    if (currentUserEmail) {
+      userPillBtn.textContent = isSso ? `👤 ${currentUserEmail}` : `👤 ${currentUserEmail} ▾`;
+      loginModal.classList.add("hidden");
+    } else {
+      userPillBtn.textContent = "👤 Sign in (@rws.com)";
+      loginModal.classList.remove("hidden");
+      setTimeout(() => loginEmailInput && loginEmailInput.focus(), 50);
+    }
+  }
+
+  userPillBtn.addEventListener("click", () => {
+    loginEmailInput.value = currentUserEmail;
+    loginErrorMsg.classList.add("hidden");
+    loginModal.classList.remove("hidden");
+    loginEmailInput.focus();
+  });
+
+  loginForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const val = (loginEmailInput.value || "").trim().toLowerCase();
+    if (!/^[^\s@]+@rws\.com$/i.test(val)) {
+      loginErrorMsg.textContent = "Please enter a valid @rws.com email address.";
+      loginErrorMsg.classList.remove("hidden");
+      return;
+    }
+    currentUserEmail = val;
+    localStorage.setItem("rws_qa_user_email", val);
+    loginErrorMsg.classList.add("hidden");
+    updateUserUI(false);
+  });
+
   async function initCategories() {
     const res = await fetch("/api/categories");
     const data = await res.json();
     categoriesMeta = data.categories;
     serverAiConfigured = Boolean(data.ai_configured);
+
+    if (data.sso_user) {
+      currentUserEmail = data.sso_user;
+      updateUserUI(true);
+    } else {
+      updateUserUI(false);
+    }
 
     if (serverAiConfigured) {
       startApiKeyInput.placeholder = "✓ EnTech Dev API key loaded from local .env (leave blank to use)";
@@ -286,6 +332,8 @@
         fd.append("termlist", termInput.files[0]);
       }
       fd.append("job_type", getJobType());
+      fd.append("user_email", currentUserEmail || "");
+      fd.append("job_ref", (jobRefInput.value || "").trim());
       fd.append("categories", JSON.stringify(getSelectedCategories()));
       fd.append("skip_locked", String(el("skipLocked").checked));
       fd.append("min_caps_len", el("minCapsLen").value || "2");
@@ -315,6 +363,8 @@
     try {
       const fd = new FormData();
       fd.append("job_type", getJobType());
+      fd.append("user_email", currentUserEmail || "");
+      fd.append("job_ref", (jobRefInput.value || "").trim());
       fd.append("categories", JSON.stringify(getSelectedCategories()));
       fd.append("skip_locked", String(el("skipLocked").checked));
       fd.append("min_caps_len", el("minCapsLen").value || "2");

@@ -986,6 +986,9 @@ def run_qa_analysis(
             "Zero segments or metadata can leave local processing."
         )
 
+    # Count source words locally for accurate tokens-per-1k-words telemetry
+    source_word_count = sum(len(regex.findall(r"\p{L}+|\d+", seg.source)) for seg in checked_segments)
+
     governance = GovernanceSummary(
         job_type=job_type,
         ai_allowed_by_policy=(job_type == JobType.PCT),
@@ -993,6 +996,7 @@ def run_qa_analysis(
         ai_credentials_configured=creds_ready,
         policy_banner=policy_banner,
         planned_endpoint="RWS Gemini Enterprise Plus Agent Framework (Credentials via Env Vars)",
+        source_word_count=source_word_count,
         total_segments_parsed=len(segments),
         segments_checked=total_checked,
         total_issues=len(issues),
