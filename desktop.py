@@ -5,6 +5,7 @@ app window. Closing the app window cleanly shuts down the local server.
 """
 from __future__ import annotations
 
+import ctypes
 import os
 import shutil
 import socket
@@ -12,11 +13,32 @@ import subprocess
 import sys
 import threading
 import time
+import traceback
 import urllib.request
 import webbrowser
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
+APP_DATA_DIR = Path(os.environ.get("LOCALAPPDATA", str(BASE_DIR))) / "ProtectQAToolkit"
+LOG_FILE = APP_DATA_DIR / "desktop.log"
+
+
+def _init_logging_streams() -> None:
+    """pythonw.exe sets sys.stdout and sys.stderr to None, which crashes uvicorn/logging."""
+    APP_DATA_DIR.mkdir(parents=True, exist_ok=True)
+    if sys.stdout is None or sys.stderr is None:
+        log_fh = open(LOG_FILE, "w", encoding="utf-8", buffering=1)
+        if sys.stdout is None:
+            sys.stdout = log_fh
+        if sys.stderr is None:
+            sys.stderr = log_fh
+
+
+def _show_error(msg: str) -> None:
+    try:
+        ctypes.windll.user32.MessageBoxW(0, msg, "RWS Protect QA Toolkit", 0x10)
+    except Exception:
+        pass
 
 
 def _ensure_dependencies() -> None:
@@ -30,7 +52,7 @@ def _ensure_dependencies() -> None:
     if missing:
         req_file = BASE_DIR / "requirements.txt"
         subprocess.check_call(
-            [sys.executable, "-m", "pip", "install", "--quiet", "-r", str(req_file)],
+            [sys.executable, "-m", "pip", "install", "-r", str(req_file)],
             cwd=str(BASE_DIR),
         )
 
@@ -44,7 +66,7 @@ def _find_free_port(preferred: int = 8000) -> int:
         return int(s.getsockname()[1])
 
 
-def _wait_for_server(url: str, timeout_sec: float = 15.0) -> bool:
+def _wait_for_server(url: str, timeout_sec: float = 20.0) -> bool:
     deadline = time.time() + timeout_sec
     while time.time() < deadline:
         try:
@@ -52,7 +74,7 @@ def _wait_for_server(url: str, timeout_sec: float = 15.0) -> bool:
                 if resp.status == 200:
                     return True
         except Exception:
-            time.sleep(0.2)
+            time.sleep(0.25)
     return False
 
 
@@ -70,47 +92,53 @@ def _find_app_browser() -> str | None:
 
 
 def main() -> None:
+    _init_logging_streams()
     os.chdir(BASE_DIR)
-    _ensure_dependencies()
 
-    import uvicorn
-    from backend.main import app
+    try:
+        _ensure_dependencies()
 
-    port = _find_free_port(8000)
-    url = f"http://127.0.0.1:{port}"
+        import uvicorn
+        from backend.main import app
 
-    config = uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning")
-    server = uvicorn.Server(config)
+        port = _find_free_port(8000)
+        url = f"http://127.0.0.1:{port}"
 
-    t = threading.Thread(target=server.run, daemon=True)
-    t.start()
+        # log_config=None avoids uvicorn's default formatter calling isatty() on None
+        config = uvicorn.Config(app, host="127.0.0.1", port=port, log_config=None)
+        server = uvicorn.Server(config)
 
-    _wait_for_server(f"{url}/api/categories", timeout_sec=15.0)
+        t = threading.Thread(target=server.run, daemon=True)
+        t.start()
 
-    browser = _find_app_browser()
-    if browser:
-        profile_dir = Path(os.environ.get("LOCALAPPDATA", str(BASE_DIR))) / "ProtectQAToolkit" / "browser-profile"
-        profile_dir.mkdir(parents=True, exist_ok=True)
-        proc = subprocess.Popen(
-            [
-                browser,
-                f"--app={url}",
-                f"--user-data-dir={profile_dir}",
-                "--window-size=1440,920",
-                "--no-first-run",
-                "--no-default-browser-check",
-            ]
-        )
-        proc.wait()
-        server.should_exit = True
-        t.join(timeout=3.0)
-    else:
-        webbrowser.open(url)
-        try:
+        if not _wait_for_server(f"{url}/api/categories", timeout_sec=20.0):
+            raise RuntimeError(f"Local server failed to start on {url}.\n\nCheck log:\n{LOG_FILE}")
+
+        browser = _find_app_browser()
+        if browser:
+            profile_dir = APP_DATA_DIR / "browser-profile"
+            profile_dir.mkdir(parents=True, exist_ok=True)
+            proc = subprocess.Popen(
+                [
+                    browser,
+                    f"--app={url}",
+                    f"--user-data-dir={profile_dir}",
+                    "--window-size=1440,920",
+                    "--no-first-run",
+                    "--no-default-browser-check",
+                ]
+            )
+            proc.wait()
+            server.should_exit = True
+            t.join(timeout=3.0)
+        else:
+            webbrowser.open(url)
             while t.is_alive():
                 time.sleep(1.0)
-        except KeyboardInterrupt:
-            server.should_exit = True
+    except Exception:
+        err = traceback.format_exc()
+        print(err, file=sys.stderr)
+        _show_error(f"Could not start Protect QA Toolkit:\n\n{err}\nLog saved to: {LOG_FILE}")
 
 
 if __name__ == "__main__":
