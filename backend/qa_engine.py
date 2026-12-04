@@ -977,8 +977,8 @@ def run_qa_analysis(
 
     if job_type == JobType.PCT:
         policy_banner = (
-            "PCT Job: Pass 1 runs 100% locally. Flagged token hits are eligible for Governed Enterprise AI Pass 2 "
-            "(scrubbed, deduplicated, context-windowed batches — awaiting EnTech credentials)."
+            "PCT / EP Job: Pass 1 runs 100% locally. Flagged token hits are eligible for Governed Enterprise AI Pass 2 "
+            "(scrubbed, deduplicated, context-windowed batches)."
         )
     else:
         policy_banner = (

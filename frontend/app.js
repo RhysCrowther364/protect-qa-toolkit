@@ -10,6 +10,7 @@
   let editingDraftText = null;         // Optional prefilled draft (e.g. copied from Suggested Translation)
   let activeSegFilter = null;          // Optional exact SEG filter when clicking "+N other"
   let hideFalsePositives = false;      // Toggle to hide AI-confirmed false_positive hits
+  let pass2Completed = false;          // True once Pass 2 AI has finished on currentResult
   let serverAiConfigured = false;      // True when local .env has QA_AI_ENABLED=true + QA_AI_API_KEY
   let currentUserEmail = localStorage.getItem("rws_qa_user_email") || "";
 
@@ -172,12 +173,12 @@
       runQaBtn.textContent = "Run Pass 1 Quality Assessment (Local Only)";
     } else if (hasKey && autoRunPass2.checked) {
       headerAiBadge.textContent = serverAiConfigured
-        ? "Pass 2 AI: EnTech Key Loaded (2-Pass PCT)"
-        : "Pass 2 AI: Ready (2-Pass PCT Mode)";
+        ? "Pass 2 AI: EnTech Key Loaded (2-Pass PCT / EP)"
+        : "Pass 2 AI: Ready (2-Pass PCT / EP Mode)";
       headerAiBadge.className = "pill pill-local";
       runQaBtn.textContent = "Run 2-Pass QA (Local + Gemini AI)";
     } else {
-      headerAiBadge.textContent = "Pass 2 AI: Disabled (PCT Governance Preview)";
+      headerAiBadge.textContent = "Pass 2 AI: Disabled (PCT / EP Governance Preview)";
       headerAiBadge.className = "pill pill-gov";
       runQaBtn.textContent = "Run Pass 1 Quality Assessment";
     }
@@ -452,6 +453,7 @@
             if (evt.updated_issues && evt.updated_issues.length > 0) {
               currentResult.issues = evt.updated_issues;
             }
+            pass2Completed = true;
             const fpCount = currentResult.issues.filter((i) => i.ai_judgement === "false_positive").length;
             const errCount = currentResult.issues.filter((i) => i.ai_judgement === "true_issue").length;
             const tokStr = evt.actual_total_tokens
@@ -461,7 +463,7 @@
             govBanner.className = "gov-banner pct";
             govBanner.innerHTML = `
               <span>✓ <strong>2-Pass Complete (${escapeHtml(model)})</strong>: <strong>${errCount} true issue(s)</strong>, <strong>${fpCount} false positive(s)</strong>${tokStr}</span>
-              <span class="badge badge-teal">PCT · 100%</span>
+              <span class="badge badge-teal">PCT / EP · 100%</span>
             `;
             updateHideFpBtn();
             refreshViews();
@@ -502,6 +504,7 @@
     editingDraftText = null;
     activeSegFilter = null;
     hideFalsePositives = false;
+    pass2Completed = false;
     updateExportXliffBtn();
     updateHideFpBtn();
 
@@ -514,7 +517,7 @@
     govBanner.className = "gov-banner " + (g.job_type === "PCT" ? "pct" : "dct");
     govBanner.innerHTML = `
       <span>${g.job_type === "PCT" ? "🛡️" : "🔒"} ${escapeHtml(g.policy_banner)}</span>
-      <span class="badge ${g.job_type === "PCT" ? "badge-teal" : "badge-red"}">${g.job_type}</span>
+      <span class="badge ${g.job_type === "PCT" ? "badge-teal" : "badge-red"}">${g.job_type === "PCT" ? "PCT / EP" : g.job_type}</span>
     `;
 
     el("kpiSegments").textContent = g.segments_checked;
@@ -529,7 +532,7 @@
     el("kpiLocalCount").textContent = `${g.segments_kept_local_only} of ${g.segments_checked} segments never leave local`;
     el("kpiAiHits").textContent = g.ai_eligible_issues;
     el("kpiAiPolicy").textContent = g.ai_allowed_by_policy
-      ? "PCT — Preview Only (AI Off)"
+      ? "PCT / EP — Preview Only (AI Off)"
       : "DCT — Hard-Blocked by Policy";
 
     refreshViews();
@@ -730,7 +733,7 @@
         const pass2Badge = iss.ai_judgement
           ? `<div><span class="badge ${iss.ai_judgement === "false_positive" ? "badge-slate" : iss.ai_judgement === "true_issue" ? "badge-red" : "badge-amber"}">${escapeHtml(iss.ai_judgement)}</span>${iss.ai_confidence != null ? ` <span class="tiny muted">${iss.ai_confidence}%</span>` : ""}</div>${iss.ai_reason ? `<div class="tiny muted" style="margin-top:3px;">${escapeHtml(iss.ai_reason)}</div>` : ""}`
           : iss.ai_eligible
-          ? `<span class="badge badge-teal">PCT Eligible</span>`
+          ? `<span class="badge badge-teal">${pass2Completed ? "Needs Review" : "PCT / EP Eligible"}</span>`
           : `<span class="badge badge-slate">Local Only</span>`;
 
         // Effective Suggested Translation: group master choice OR local/AI suggestion
@@ -796,8 +799,16 @@
                 </div>
               </div>
             </div>`;
+        } else if (iss.ai_judgement === "false_positive") {
+          suggCell = `<span class="tiny muted">No fix needed (false positive)</span>`;
+        } else if (iss.ai_judgement === "needs_review") {
+          suggCell = `<span class="tiny muted">Needs review</span>`;
+        } else if (iss.ai_judgement === "true_issue") {
+          suggCell = `<span class="tiny muted">Manual fix needed</span>`;
         } else if (iss.ai_eligible) {
-          suggCell = `<span class="tiny muted">Awaiting Pass 2 AI</span>`;
+          suggCell = pass2Completed
+            ? `<span class="tiny muted">Needs review</span>`
+            : `<span class="tiny muted">Awaiting Pass 2 AI</span>`;
         }
 
         const actionBtn = isReviewedTab
@@ -1212,9 +1223,12 @@
         } else {
           if (data.updated_issues && data.updated_issues.length > 0) {
             currentResult.issues = data.updated_issues;
+            pass2Completed = true;
             const fpCount = data.updated_issues.filter((i) => i.ai_judgement === "false_positive").length;
             const errCount = data.updated_issues.filter((i) => i.ai_judgement === "true_issue").length;
             msg.innerHTML = `<div class="gov-banner pct" style="margin:0;">✓ ${escapeHtml(data.message)} — <strong>${errCount} true issue(s)</strong>, <strong>${fpCount} false positive(s)</strong>. Switch to any category tab to view AI verdicts &amp; patched suggestions!</div>`;
+            updateHideFpBtn();
+            refreshViews();
           } else {
             msg.innerHTML = `<div class="gov-banner pct" style="margin:0;">✓ ${escapeHtml(data.message)}</div>`;
           }
