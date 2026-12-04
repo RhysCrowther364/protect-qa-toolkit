@@ -131,39 +131,46 @@ def update_xliff_bytes(
     return updated_bytes, applied, skipped
 
 
+def _append_qa_suffix(fname: str) -> str:
+    """Append '_QA' before the file extension (e.g. file.sdlxliff -> file_QA.sdlxliff) without overwriting original."""
+    if "." in fname:
+        stem, ext = fname.rsplit(".", 1)
+        if stem.endswith("_QA"):
+            return f"{stem}.{ext}"
+        return f"{stem}_QA.{ext}"
+    return f"{fname}_QA.sdlxliff"
+
+
 def build_updated_xliff_package(
     original_files: Dict[str, bytes],
     edits_by_file: Dict[str, Dict[str, Tuple[str, str]]],
 ) -> Tuple[bytes, str, str, int, List[str]]:
     """
-    Build either a single updated .sdlxliff/.xliff file or a .zip archive if multiple files were modified.
+    Build completed '_QA' .sdlxliff/.xliff file(s) with all staged edits applied (or clean original
+    copy with '_QA' suffix if 0 edits were staged). Returns a .zip if multiple files were loaded.
     Returns (content_bytes, media_type, download_filename, total_applied, all_skipped).
     """
-    modified_outputs: Dict[str, bytes] = {}
+    outputs: Dict[str, bytes] = {}
     total_applied = 0
     all_skipped: List[str] = []
 
-    for fname, file_changes in edits_by_file.items():
-        if not file_changes or fname not in original_files:
-            continue
-        upd_bytes, cnt, skipped = update_xliff_bytes(original_files[fname], file_changes)
-        total_applied += cnt
-        all_skipped.extend([f"{fname}#{s}" for s in skipped])
-
-        if "." in fname:
-            stem, ext = fname.rsplit(".", 1)
-            out_name = f"{stem}_QA_Updated.{ext}"
+    for fname, orig_bytes in original_files.items():
+        file_changes = edits_by_file.get(fname) or {}
+        if file_changes:
+            upd_bytes, cnt, skipped = update_xliff_bytes(orig_bytes, file_changes)
+            total_applied += cnt
+            all_skipped.extend([f"{fname}#{s}" for s in skipped])
+            outputs[_append_qa_suffix(fname)] = upd_bytes
         else:
-            out_name = f"{fname}_QA_Updated.sdlxliff"
-        modified_outputs[out_name] = upd_bytes
+            outputs[_append_qa_suffix(fname)] = orig_bytes
 
-    if len(modified_outputs) == 1:
-        out_name, data = next(iter(modified_outputs.items()))
+    if len(outputs) == 1:
+        out_name, data = next(iter(outputs.items()))
         return data, "application/xml", out_name, total_applied, all_skipped
 
-    # Multiple modified files -> zip package
+    # Multiple files -> zip package containing each *_QA.sdlxliff
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-        for out_name, data in modified_outputs.items():
+        for out_name, data in outputs.items():
             zf.writestr(out_name, data)
-    return buf.getvalue(), "application/zip", "QA_Updated_XLIFFs.zip", total_applied, all_skipped
+    return buf.getvalue(), "application/zip", "QA_Completed_XLIFFs.zip", total_applied, all_skipped

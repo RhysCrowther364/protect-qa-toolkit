@@ -349,27 +349,20 @@ def run_pass2_stream(run_id: str, req: Optional[Pass2RunRequest] = Body(default=
 
 
 @app.post("/api/export-xliff/{run_id}")
-def export_updated_xliff(run_id: str, req: ExportXliffRequest = Body(...)) -> Response:
+def export_updated_xliff(run_id: str, req: Optional[ExportXliffRequest] = Body(default=None)) -> Response:
     """
-    Apply staged reviewer fixes to the in-memory original .sdlxliff / .xliff file(s)
-    without corrupting XML or inline tags, and stream back the updated file for Trados Enterprise.
+    Generate a completed '<name>_QA.sdlxliff' (never overwriting the original) with all staged
+    reviewer fixes applied safely without corrupting XML or inline tags.
     """
     orig_files = _RUN_FILES.get(run_id)
     if not orig_files:
         raise HTTPException(status_code=404, detail="Original XLIFF session expired. Please re-run analysis.")
-    if not req.edits:
-        raise HTTPException(status_code=400, detail="No changes staged to apply.")
 
     edits_by_file: Dict[str, Dict[str, tuple[str, str]]] = {}
-    for ed in req.edits:
+    for ed in (req.edits if req else []):
         edits_by_file.setdefault(ed.file_name, {})[ed.seg_id] = (ed.old_target, ed.new_target)
 
     content, media_type, out_name, applied_count, skipped = build_updated_xliff_package(orig_files, edits_by_file)
-    if applied_count == 0:
-        raise HTTPException(
-            status_code=400,
-            detail="No edits could be safely applied (segments may contain complex inline tags that require manual edit in Trados Enterprise).",
-        )
 
     headers = {
         "Content-Disposition": f'attachment; filename="{out_name}"',

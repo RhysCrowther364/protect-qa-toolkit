@@ -6,6 +6,10 @@ Local-first web application for reviewing **Trados Enterprise** `.sdlxliff` / `.
 
 ## Quick Start
 
+### Option A — 1-Click Desktop App (Recommended for Team Testing)
+Double-click **`Start_QA_Toolkit.cmd`**. It automatically checks/installs Python dependencies, starts the local server on a free port, and opens a dedicated desktop app window (closing the window shuts down the server cleanly).
+
+### Option B — Command Line
 ```powershell
 pip install -r requirements.txt
 python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000

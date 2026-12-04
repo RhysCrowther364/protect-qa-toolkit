@@ -1233,12 +1233,9 @@
 
   function updateExportXliffBtn() {
     const count = Object.keys(stagedEdits).length;
-    if (count > 0) {
-      exportXliffBtn.classList.remove("hidden");
-      exportXliffBtn.textContent = `⬇ Updated XLIFF (${count})`;
-    } else {
-      exportXliffBtn.classList.add("hidden");
-    }
+    exportXliffBtn.classList.remove("hidden");
+    exportXliffBtn.textContent =
+      count > 0 ? `⬇ Download _QA XLIFF (${count} edit${count === 1 ? "" : "s"})` : "⬇ Download _QA XLIFF";
   }
 
   exportXliffBtn.addEventListener("click", async () => {
@@ -1249,10 +1246,9 @@
       old_target: e.old_target,
       new_target: e.new_target,
     }));
-    if (edits.length === 0) return;
 
     exportXliffBtn.disabled = true;
-    exportXliffBtn.textContent = "Building Updated XLIFF…";
+    exportXliffBtn.textContent = "Generating _QA XLIFF…";
     try {
       const res = await fetch(`/api/export-xliff/${currentResult.run_id}`, {
         method: "POST",
@@ -1261,13 +1257,13 @@
       });
       if (!res.ok) {
         const err = await res.json();
-        throw new Error(err.detail || "Failed to export updated XLIFF");
+        throw new Error(err.detail || "Failed to generate _QA XLIFF");
       }
       const applied = res.headers.get("X-Applied-Count") || String(edits.length);
       const skipped = res.headers.get("X-Skipped-Segments") || "";
       const disp = res.headers.get("Content-Disposition") || "";
       const m = disp.match(/filename="([^"]+)"/);
-      const fname = m ? m[1] : "QA_Updated.sdlxliff";
+      const fname = m ? m[1] : "Completed_QA.sdlxliff";
 
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
@@ -1280,7 +1276,7 @@
       URL.revokeObjectURL(url);
 
       if (skipped) {
-        alert(`Updated XLIFF downloaded (${applied} change(s) applied).\n\nNote: The following segment(s) contained complex inline tags and were skipped to keep XML 100% safe for Trados Enterprise:\n${skipped}`);
+        alert(`Completed XLIFF downloaded as ${fname} (${applied} change(s) applied).\n\nNote: The following segment(s) contained complex inline tags and were skipped to keep XML 100% safe for Trados Enterprise:\n${skipped}`);
       }
     } catch (err) {
       alert("Error: " + err.message);
