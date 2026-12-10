@@ -13,7 +13,12 @@ _venv/
 !.env.example
 *.key
 *.pem
-usage_log.csv
+usage_log*.csv
+
+# PyInstaller build outputs
+build/
+dist/
+*.spec
 
 # Client / Temporary Files (never commit client patent files!)
 *.sdlxliff

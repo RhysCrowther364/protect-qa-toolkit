@@ -122,10 +122,13 @@ class FileSummary(BaseModel):
     target_lang: str
     total_segments: int
     checked_segments: int
+    structural_units_skipped: int = 0
+    parse_warning: Optional[str] = None
 
 
 class AnalysisResponse(BaseModel):
     run_id: str
+    app_version: str = "0.2.1"
     elapsed_ms: int
     files: List[FileSummary]
     governance: GovernanceSummary

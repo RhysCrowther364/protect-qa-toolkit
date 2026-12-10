@@ -11,7 +11,8 @@
   let activeSegFilter = null;          // Optional exact SEG filter when clicking "+N other"
   let hideFalsePositives = false;      // Toggle to hide AI-confirmed false_positive hits
   let pass2Completed = false;          // True once Pass 2 AI has finished on currentResult
-  let serverAiConfigured = false;      // True when local .env has QA_AI_ENABLED=true + QA_AI_API_KEY
+  let serverAiConfigured = false;      // True when key is saved in Windows Credential Manager or local .env
+  let serverAiKeySource = "none";      // "keyring" | "env" | "none"
   let currentUserEmail = localStorage.getItem("rws_qa_user_email") || "";
 
   const el = (id) => document.getElementById(id);
@@ -29,7 +30,12 @@
   const exportXliffBtn = el("exportXliffBtn");
   const hideFpBtn = el("hideFpBtn");
   const pctAiConfigBox = el("pctAiConfigBox");
+  const apiKeyEntryRow = el("apiKeyEntryRow");
+  const apiKeySavedRow = el("apiKeySavedRow");
+  const apiKeySavedText = el("apiKeySavedText");
   const startApiKeyInput = el("startApiKeyInput");
+  const saveApiKeyBtn = el("saveApiKeyBtn");
+  const removeApiKeyBtn = el("removeApiKeyBtn");
   const startModelSelect = el("startModelSelect");
   const startBatchLimit = el("startBatchLimit");
   const autoRunPass2 = el("autoRunPass2");
@@ -107,6 +113,7 @@
     const data = await res.json();
     categoriesMeta = data.categories;
     serverAiConfigured = Boolean(data.ai_configured);
+    serverAiKeySource = data.ai_key_source || "none";
 
     if (data.sso_user) {
       currentUserEmail = data.sso_user;
@@ -115,12 +122,15 @@
       updateUserUI(false);
     }
 
+    const verFooter = el("appVersionFooter");
+    if (verFooter && data.app_version) {
+      verFooter.textContent = `RWS Protect — Patent QA Toolkit · v${data.app_version}`;
+    }
+
+    updateApiKeyUI();
     if (serverAiConfigured) {
-      startApiKeyInput.placeholder = "✓ EnTech Dev API key loaded from local .env (leave blank to use)";
-      modelFetchStatus.textContent = "✓ EnTech Dev API key loaded automatically from local .env";
-      modelFetchStatus.classList.remove("hidden");
-      // Auto-populate available models using server's .env key
-      fetchModelsFromServer(null, data.default_model);
+      // Auto-populate available models using saved Credential Manager / .env key
+      fetchModelsFromServer(data.default_model);
     }
     updateJobTypeUI();
 
@@ -161,20 +171,35 @@
   // ------------------------------------------------------------------
   // 2. Job Type Governance Toggle (PCT vs DCT)
   // ------------------------------------------------------------------
+  function updateApiKeyUI() {
+    if (serverAiConfigured) {
+      apiKeyEntryRow.classList.add("hidden");
+      apiKeySavedRow.classList.remove("hidden");
+      if (serverAiKeySource === "env") {
+        apiKeySavedText.textContent = "✓ Key loaded from local .env";
+        removeApiKeyBtn.classList.add("hidden");
+      } else {
+        apiKeySavedText.textContent = "✓ Key saved (Credential Manager)";
+        removeApiKeyBtn.classList.remove("hidden");
+      }
+    } else {
+      apiKeyEntryRow.classList.remove("hidden");
+      apiKeySavedRow.classList.add("hidden");
+      startApiKeyInput.value = "";
+    }
+  }
+
   function updateJobTypeUI() {
     const jt = getJobType();
     optPct.classList.toggle("active", jt === "PCT");
     optDct.classList.toggle("active-dct", jt === "DCT");
     pctAiConfigBox.classList.toggle("hidden", jt !== "PCT");
-    const hasKey = serverAiConfigured || Boolean(startApiKeyInput && startApiKeyInput.value.trim());
     if (jt === "DCT") {
       headerAiBadge.textContent = "Pass 2 AI: BLOCKED (DCT Strict Local-Only)";
       headerAiBadge.className = "pill pill-blocked";
       runQaBtn.textContent = "Run Pass 1 Quality Assessment (Local Only)";
-    } else if (hasKey && autoRunPass2.checked) {
-      headerAiBadge.textContent = serverAiConfigured
-        ? "Pass 2 AI: EnTech Key Loaded (2-Pass PCT / EP)"
-        : "Pass 2 AI: Ready (2-Pass PCT / EP Mode)";
+    } else if (serverAiConfigured && autoRunPass2.checked) {
+      headerAiBadge.textContent = "Pass 2 AI: Key Saved (2-Pass PCT / EP)";
       headerAiBadge.className = "pill pill-local";
       runQaBtn.textContent = "Run 2-Pass QA (Local + Gemini AI)";
     } else {
@@ -187,10 +212,20 @@
   document.querySelectorAll('input[name="jobType"]').forEach((r) => {
     r.addEventListener("change", updateJobTypeUI);
   });
-  startApiKeyInput.addEventListener("input", updateJobTypeUI);
   autoRunPass2.addEventListener("change", updateJobTypeUI);
 
-  async function fetchModelsFromServer(explicitKey, preferredModel) {
+  function populateModelDropdown(models, preferredModel) {
+    if (!models || models.length === 0) return;
+    startModelSelect.innerHTML = models
+      .map((m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.display_name)} (${escapeHtml(m.id)})</option>`)
+      .join("");
+    const exactPref = preferredModel && models.find((m) => m.id === preferredModel);
+    const flashPref = models.find((m) => /flash/i.test(m.id) && !/lite/i.test(m.id)) || models[0];
+    if (exactPref) startModelSelect.value = exactPref.id;
+    else if (flashPref) startModelSelect.value = flashPref.id;
+  }
+
+  async function fetchModelsFromServer(preferredModel) {
     fetchModelsBtn.disabled = true;
     fetchModelsBtn.textContent = "…";
     modelFetchStatus.textContent = "Checking available Gemini models…";
@@ -199,23 +234,15 @@
       const res = await fetch("/api/models", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ api_key: explicitKey || null }),
+        body: JSON.stringify({}),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || "Could not list models");
       const models = data.models || [];
       if (models.length === 0) throw new Error("No generateContent Gemini models returned for this key.");
 
-      startModelSelect.innerHTML = models
-        .map((m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.display_name)} (${escapeHtml(m.id)})</option>`)
-        .join("");
-
-      const exactPref = preferredModel && models.find((m) => m.id === preferredModel);
-      const flashPref = models.find((m) => /flash/i.test(m.id) && !/lite/i.test(m.id)) || models[0];
-      if (exactPref) startModelSelect.value = exactPref.id;
-      else if (flashPref) startModelSelect.value = flashPref.id;
-
-      modelFetchStatus.textContent = `✓ Loaded ${models.length} Gemini model(s)${serverAiConfigured && !explicitKey ? " (from .env key)" : ""}.`;
+      populateModelDropdown(models, preferredModel);
+      modelFetchStatus.textContent = `✓ Loaded ${models.length} Gemini model(s).`;
     } catch (err) {
       modelFetchStatus.textContent = `⚠ ${err.message}`;
     } finally {
@@ -224,14 +251,65 @@
     }
   }
 
-  fetchModelsBtn.addEventListener("click", async () => {
+  saveApiKeyBtn.addEventListener("click", async () => {
     const key = (startApiKeyInput.value || "").trim();
-    if (!key && !serverAiConfigured) {
-      modelFetchStatus.textContent = "Paste your Gemini API key first (or configure local .env) to load models.";
+    if (!key) {
+      modelFetchStatus.textContent = "Paste your pilot Gemini API key first.";
       modelFetchStatus.classList.remove("hidden");
       return;
     }
-    await fetchModelsFromServer(key || null, null);
+    saveApiKeyBtn.disabled = true;
+    saveApiKeyBtn.textContent = "Checking…";
+    modelFetchStatus.textContent = "Validating key with Gemini and saving to Windows Credential Manager…";
+    modelFetchStatus.classList.remove("hidden");
+    try {
+      const res = await fetch("/api/settings/api-key", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ api_key: key }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Could not save API key");
+      serverAiConfigured = Boolean(data.configured);
+      serverAiKeySource = data.source || "keyring";
+      startApiKeyInput.value = "";
+      populateModelDropdown(data.models || [], null);
+      updateApiKeyUI();
+      updateJobTypeUI();
+      modelFetchStatus.textContent = `✓ Key saved in Windows Credential Manager (${(data.models || []).length} models available).`;
+    } catch (err) {
+      modelFetchStatus.textContent = `⚠ ${err.message}`;
+    } finally {
+      saveApiKeyBtn.disabled = false;
+      saveApiKeyBtn.textContent = "Save Key";
+    }
+  });
+
+  removeApiKeyBtn.addEventListener("click", async () => {
+    removeApiKeyBtn.disabled = true;
+    try {
+      const res = await fetch("/api/settings/api-key", { method: "DELETE" });
+      const data = await res.json();
+      serverAiConfigured = Boolean(data.configured);
+      serverAiKeySource = data.source || "none";
+      updateApiKeyUI();
+      updateJobTypeUI();
+      modelFetchStatus.textContent = "Key removed from Windows Credential Manager.";
+      modelFetchStatus.classList.remove("hidden");
+    } catch (err) {
+      modelFetchStatus.textContent = `⚠ ${err.message}`;
+    } finally {
+      removeApiKeyBtn.disabled = false;
+    }
+  });
+
+  fetchModelsBtn.addEventListener("click", async () => {
+    if (!serverAiConfigured) {
+      modelFetchStatus.textContent = "Save your pilot Gemini API key first to load models.";
+      modelFetchStatus.classList.remove("hidden");
+      return;
+    }
+    await fetchModelsFromServer(startModelSelect.value || null);
   });
 
   hideFpBtn.addEventListener("click", () => {
@@ -386,8 +464,7 @@
   async function maybeAutoRunPass2(data) {
     if (!data || !data.governance || !data.governance.ai_allowed_by_policy) return;
     if (data.governance.ai_eligible_issues === 0) return;
-    const key = (startApiKeyInput.value || "").trim();
-    if ((!key && !serverAiConfigured) || !autoRunPass2.checked) return;
+    if (!serverAiConfigured || !autoRunPass2.checked) return;
 
     const batchCount = data.governance.token_budget ? data.governance.token_budget.batch_count : 1;
     const maxB = Number(startBatchLimit.value) > 0 ? Number(startBatchLimit.value) : null;
@@ -416,7 +493,7 @@
       const res = await fetch(`/api/pass2-stream/${data.run_id}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ api_key: key || null, model, max_batches: maxB }),
+        body: JSON.stringify({ model, max_batches: maxB }),
       });
       if (!res.ok) {
         const err = await res.json();
@@ -514,6 +591,22 @@
     setSidebarCollapsed(true); // Full-screen QA workspace automatically!
 
     const g = data.governance;
+    const parseWarnBanner = el("parseWarningBanner");
+    if (parseWarnBanner) {
+      const warnings = (data.files || []).map((f) => f.parse_warning).filter(Boolean);
+      if (warnings.length > 0) {
+        parseWarnBanner.classList.remove("hidden");
+        parseWarnBanner.innerHTML = `<span>⚠️ <strong>XML Integrity Warning:</strong> ${warnings.map((w) => escapeHtml(w)).join(" · ")}</span>`;
+      } else {
+        parseWarnBanner.classList.add("hidden");
+        parseWarnBanner.innerHTML = "";
+      }
+    }
+    const verFooter = el("appVersionFooter");
+    if (verFooter && data.app_version) {
+      verFooter.textContent = `RWS Protect — Patent QA Toolkit · v${data.app_version}`;
+    }
+
     govBanner.className = "gov-banner " + (g.job_type === "PCT" ? "pct" : "dct");
     govBanner.innerHTML = `
       <span>${g.job_type === "PCT" ? "🛡️" : "🔒"} ${escapeHtml(g.policy_banner)}</span>
@@ -1141,22 +1234,19 @@
               📊 Download EnTech Token Log (.csv)
             </a>
             <button type="button" id="testPass2Btn" class="btn btn-primary" style="padding:7px 14px; font-size:12.5px;">
-              ${g.ai_credentials_configured ? "▶ Run Live Pass 2 (.env Key)" : "▶ Run Pass 2 (Live with Test Key / Dry-Run)"}
+              ${serverAiConfigured ? "▶ Run Live Pass 2 (Saved Key)" : "▶ Run Pass 2 (Dry-Run — Save Key in Setup)"}
             </button>
           </div>
         </div>
         <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; background:#ffffff; border:1px solid #e5e2ec; border-radius:6px; padding:10px; margin-bottom:12px;">
-          <label class="tiny" style="font-weight:700; color:#3b006f;">🧪 Dev Test Gemini Key (in-memory only, never saved):</label>
-          <input type="password" id="testApiKeyInput" placeholder="Paste Gemini API key (leave blank for Dry-Run)" style="flex:1; min-width:220px; padding:5px 8px; border:1px solid #cbd5e1; border-radius:5px; font-size:12px;" />
-          <select id="testModelSelect" class="sort-select" title="Gemini model for testing">
-            <option value="gemini-2.5-flash">gemini-2.5-flash (Recommended)</option>
-            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
-            <option value="gemini-3-flash-preview">gemini-3-flash-preview</option>
+          <span class="tiny" style="font-weight:700; color:#3b006f;">🔑 Key Status: ${serverAiConfigured ? "Saved on this computer (never sent in browser requests)" : "No key saved — open Setup sidebar to save your pilot key"}</span>
+          <select id="testModelSelect" class="sort-select" title="Gemini model">
+            ${startModelSelect.innerHTML}
           </select>
-          <select id="testMaxBatches" class="sort-select" title="Limit batches during testing">
+          <select id="testMaxBatches" class="sort-select" title="Limit batches">
+            <option value="0">All Batches</option>
             <option value="1">Test 1 Batch (≤25 items)</option>
             <option value="3">Test 3 Batches (≤75 items)</option>
-            <option value="0">All Batches</option>
           </select>
         </div>
         <div id="pass2StatusMsg" style="margin-bottom:10px;"></div>
@@ -1203,11 +1293,9 @@
       btn.disabled = true;
       const origLabel = btn.textContent;
       btn.textContent = "Running Pass 2…";
-      const keyInput = el("testApiKeyInput");
       const modelSel = el("testModelSelect");
       const batchSel = el("testMaxBatches");
       const bodyPayload = {
-        api_key: keyInput ? keyInput.value.trim() || null : null,
         model: modelSel ? modelSel.value : null,
         max_batches: batchSel && Number(batchSel.value) > 0 ? Number(batchSel.value) : null,
       };
@@ -1274,10 +1362,25 @@
         throw new Error(err.detail || "Failed to generate _QA XLIFF");
       }
       const applied = res.headers.get("X-Applied-Count") || String(edits.length);
-      const skipped = res.headers.get("X-Skipped-Segments") || "";
+      const rawSkipped = res.headers.get("X-Skipped-Segments") || "";
+      let skipped = rawSkipped;
+      try {
+        skipped = decodeURIComponent(rawSkipped);
+      } catch (_) {}
+
       const disp = res.headers.get("Content-Disposition") || "";
-      const m = disp.match(/filename="([^"]+)"/);
-      const fname = m ? m[1] : "Completed_QA.sdlxliff";
+      const starMatch = disp.match(/filename\*\s*=\s*UTF-8''([^;]+)/i);
+      const plainMatch = disp.match(/filename="([^"]+)"/i);
+      let fname = "Completed_QA.sdlxliff";
+      if (starMatch) {
+        try {
+          fname = decodeURIComponent(starMatch[1].trim());
+        } catch (_) {
+          fname = plainMatch ? plainMatch[1] : fname;
+        }
+      } else if (plainMatch) {
+        fname = plainMatch[1];
+      }
 
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
@@ -1290,7 +1393,8 @@
       URL.revokeObjectURL(url);
 
       if (skipped) {
-        alert(`Completed XLIFF downloaded as ${fname} (${applied} change(s) applied).\n\nNote: The following segment(s) contained complex inline tags and were skipped to keep XML 100% safe for Trados Enterprise:\n${skipped}`);
+        const skippedLines = skipped.split(",").map((s) => "• " + s.trim()).join("\n");
+        alert(`Completed XLIFF downloaded as ${fname} (${applied} change(s) applied).\n\nThe following segment(s) were skipped to keep the XLIFF 100% safe for Trados Enterprise:\n${skippedLines}`);
       }
     } catch (err) {
       alert("Error: " + err.message);

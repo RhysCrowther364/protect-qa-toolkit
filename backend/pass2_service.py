@@ -4,15 +4,42 @@ import concurrent.futures
 import csv
 import datetime
 import json
+import logging
 import os
 from pathlib import Path
+import threading
 import time
 import urllib.request
 import urllib.error
 from typing import Any, Dict, Iterator, List, Optional, Tuple
 
-USAGE_LOG_PATH = Path(__file__).resolve().parent.parent / "usage_log.csv"
+logger = logging.getLogger("qa_toolkit.pass2")
 
+APP_VERSION = "0.2.1"
+
+
+def _resolve_usage_log_path() -> Path:
+    """Store usage_log.csv in %LOCALAPPDATA%\\ProtectQAToolkit on Windows so read-only install folders never break logging."""
+    env_override = os.getenv("QA_USAGE_LOG_PATH", "").strip()
+    if env_override:
+        return Path(env_override)
+    local_app_data = os.getenv("LOCALAPPDATA", "").strip()
+    if local_app_data:
+        return Path(local_app_data) / "ProtectQAToolkit" / "usage_log.csv"
+    return Path(__file__).resolve().parent.parent / "usage_log.csv"
+
+
+USAGE_LOG_PATH = _resolve_usage_log_path()
+_USAGE_LOG_LOCK = threading.Lock()
+_CSV_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _safe_csv_cell(val: Any) -> Any:
+    if isinstance(val, str) and val and val[0] in _CSV_FORMULA_PREFIXES:
+        return "'" + val
+    return val
+
+from .keystore import get_api_key
 from .models import (
     AnalysisResponse,
     JobType,
@@ -185,26 +212,28 @@ def _apply_local_patch(full_target: str, patch: Any) -> Optional[str]:
     """
     Safely apply a minimal [old, new] find/replace patch returned by Pass 2 AI
     onto the full original Trados Enterprise target segment locally.
+    Refuses ambiguous patches where old_str appears more than once so a fix
+    never lands in the wrong position.
     """
     if not isinstance(patch, list) or len(patch) != 2:
         return None
     old_str, new_str = str(patch[0] or ""), str(patch[1] or "")
     if not old_str or old_str == new_str:
         return None
-    if old_str not in full_target:
+    if full_target.count(old_str) != 1:
         return None
     return full_target.replace(old_str, new_str, 1)
 
 
 def is_enterprise_ai_configured() -> bool:
-    return (
-        os.getenv("QA_AI_ENABLED", "false").strip().lower() == "true"
-        and bool(os.getenv("QA_AI_API_KEY", "").strip())
-    )
+    if os.getenv("QA_AI_ENABLED", "").strip().lower() == "false":
+        return False
+    return bool(get_api_key())
 
 
 USAGE_LOG_HEADERS = [
     "timestamp_utc",
+    "app_version",
     "user_email",
     "job_ref",
     "run_id",
@@ -226,22 +255,24 @@ USAGE_LOG_HEADERS = [
 
 
 def _ensure_usage_log_header() -> None:
+    USAGE_LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
     if not USAGE_LOG_PATH.exists():
         with USAGE_LOG_PATH.open("w", newline="", encoding="utf-8") as f:
             csv.writer(f).writerow(USAGE_LOG_HEADERS)
         return
-    # If an older schema exists, rotate it cleanly to usage_log_legacy.csv so columns stay aligned
+    # If an older schema exists, rotate it cleanly with a timestamp so prior logs are never deleted
     try:
-        first_line = USAGE_LOG_PATH.read_text(encoding="utf-8").splitlines()[0]
-        if "user_email" not in first_line:
-            backup = USAGE_LOG_PATH.with_name("usage_log_legacy.csv")
-            if backup.exists():
-                backup.unlink()
+        lines = USAGE_LOG_PATH.read_text(encoding="utf-8").splitlines()
+        first_line = lines[0] if lines else ""
+        expected_header = ",".join(USAGE_LOG_HEADERS)
+        if first_line.strip() != expected_header:
+            ts = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d_%H%M%S")
+            backup = USAGE_LOG_PATH.with_name(f"usage_log_legacy_{ts}.csv")
             USAGE_LOG_PATH.rename(backup)
             with USAGE_LOG_PATH.open("w", newline="", encoding="utf-8") as f:
                 csv.writer(f).writerow(USAGE_LOG_HEADERS)
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to verify/rotate usage log header at %s: %s", USAGE_LOG_PATH, exc)
 
 
 def record_usage_log(
@@ -264,40 +295,44 @@ def record_usage_log(
     """Append metadata-only user/job/token telemetry (ZERO client text or filenames) to usage_log.csv for EnTech."""
     savings_pct = round((1.0 - (total_tokens / naive_est_tokens)) * 100, 1) if naive_est_tokens > 0 and total_tokens > 0 else 0.0
     tok_per_1k = round((total_tokens / source_word_count) * 1000, 1) if source_word_count > 0 and total_tokens > 0 else 0.0
-    try:
-        _ensure_usage_log_header()
-        with USAGE_LOG_PATH.open("a", newline="", encoding="utf-8") as f:
-            csv.writer(f).writerow([
-                datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
-                user_email or "anonymous",
-                job_ref or "",
-                run_id,
-                stage,
-                job_type,
-                model,
-                source_word_count,
-                segments_checked,
-                eligible_issues,
-                unique_items,
-                batches_run,
-                prompt_tokens,
-                output_tokens,
-                total_tokens,
-                tok_per_1k,
-                naive_est_tokens,
-                savings_pct,
-            ])
-    except Exception:
-        pass
+    row = [
+        datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+        APP_VERSION,
+        _safe_csv_cell(user_email or "anonymous"),
+        _safe_csv_cell(job_ref or ""),
+        run_id,
+        stage,
+        job_type,
+        model,
+        source_word_count,
+        segments_checked,
+        eligible_issues,
+        unique_items,
+        batches_run,
+        prompt_tokens,
+        output_tokens,
+        total_tokens,
+        tok_per_1k,
+        naive_est_tokens,
+        savings_pct,
+    ]
+    with _USAGE_LOG_LOCK:
+        try:
+            _ensure_usage_log_header()
+            with USAGE_LOG_PATH.open("a", newline="", encoding="utf-8") as f:
+                csv.writer(f).writerow(row)
+        except Exception as exc:
+            logger.error("Failed to write usage telemetry row to %s: %s", USAGE_LOG_PATH, exc)
 
 
 def _call_gemini_native(api_key: str, model: str, system_prompt: str, user_json: str) -> Tuple[str, Dict[str, int]]:
     """
     Call Google Gemini Generative Language API (:generateContent) with thinking disabled
-    (thinkingBudget=0) for fast, low-cost structured QA triage. Falls back gracefully if
-    a specific model rejects thinkingBudget=0.
+    (thinkingBudget=0) for fast, low-cost structured QA triage. Sends the API key in the
+    x-goog-api-key header (never in the URL). Falls back gracefully if a specific model
+    rejects thinkingBudget=0.
     """
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
     def _post(gen_cfg: Dict[str, Any]) -> Dict[str, Any]:
         body = {
@@ -308,7 +343,10 @@ def _call_gemini_native(api_key: str, model: str, system_prompt: str, user_json:
         req = urllib.request.Request(
             url,
             data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
-            headers={"Content-Type": "application/json; charset=utf-8"},
+            headers={
+                "Content-Type": "application/json; charset=utf-8",
+                "x-goog-api-key": api_key,
+            },
             method="POST",
         )
         with urllib.request.urlopen(req, timeout=120) as resp:
@@ -400,7 +438,7 @@ def execute_pass2_review(
             verdicts_applied=0,
         )
 
-    api_key = (override_api_key or "").strip() or os.getenv("QA_AI_API_KEY", "").strip()
+    api_key = (override_api_key or "").strip() or get_api_key()
     env_enabled = is_enterprise_ai_configured()
 
     if not api_key or (not override_api_key and not env_enabled):
@@ -551,7 +589,7 @@ def execute_pass2_stream(
         yield json.dumps({"type": "done", "mode": "no_eligible_items", "message": "No Pass 2 eligible token hits to review.", "verdicts_applied": 0, "updated_issues": [i.model_dump() for i in result.issues]}) + "\n"
         return
 
-    api_key = (override_api_key or "").strip() or os.getenv("QA_AI_API_KEY", "").strip()
+    api_key = (override_api_key or "").strip() or get_api_key()
     env_enabled = is_enterprise_ai_configured()
     if not api_key or (not override_api_key and not env_enabled):
         yield json.dumps({

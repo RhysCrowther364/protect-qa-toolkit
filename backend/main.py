@@ -6,6 +6,7 @@ import time
 import uuid
 from pathlib import Path
 from typing import Dict, List, Optional
+from urllib.parse import quote
 
 from fastapi import Body, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, Response, StreamingResponse
@@ -14,11 +15,12 @@ from pydantic import BaseModel
 
 from .env_loader import load_local_env
 from .exporter import build_excel_report
+from .keystore import clear_api_key, get_api_key, get_api_key_source, set_api_key
 from .models import AnalysisResponse, FileSummary, JobType, Pass2RunResult, Segment, TermEntry
-from .pass2_service import USAGE_LOG_PATH, execute_pass2_review, execute_pass2_stream, is_enterprise_ai_configured, record_usage_log
+from .pass2_service import APP_VERSION, USAGE_LOG_PATH, execute_pass2_review, execute_pass2_stream, is_enterprise_ai_configured, record_usage_log
 from .qa_engine import CATEGORY_META, run_qa_analysis
 from .sample_data import SAMPLE_SDLXLIFF_NAME, SAMPLE_SDLXLIFF_XML
-from .xliff_parser import parse_termlist_bytes, parse_xliff_bytes
+from .xliff_parser import parse_termlist_bytes, parse_xliff_bytes_detailed
 from .xliff_updater import build_updated_xliff_package
 
 # Load local gitignored .env (if present) so EnTech dev key stays loaded automatically
@@ -29,9 +31,18 @@ FRONTEND_DIR = BASE_DIR / "frontend"
 
 app = FastAPI(
     title="RWS Protect — Patent Translation QA Toolkit (Pass 1 Local)",
-    version="0.1.0",
+    version=APP_VERSION,
     description="Local-first Trados Enterprise SDLXLIFF/XLIFF Quality Assessment Toolkit with PCT/DCT AI Governance Controls.",
 )
+
+
+def content_disposition(name: str) -> str:
+    """Build an RFC 6266 Content-Disposition header safe for non-ASCII filenames (Polish, Czech, CJK, etc.)."""
+    clean = name.replace("\r", "").replace("\n", "")
+    ascii_name = clean.encode("ascii", "replace").decode("ascii").replace("?", "_").replace('"', "")
+    if not ascii_name:
+        ascii_name = "download"
+    return f'attachment; filename="{ascii_name}"; filename*=UTF-8\'\'{quote(clean, safe="")}'
 
 # In-memory cache of recent runs & original XLIFF bytes (cleared on restart; zero files written to disk)
 _RUN_CACHE: Dict[str, AnalysisResponse] = {}
@@ -71,6 +82,10 @@ class ListModelsRequest(BaseModel):
     api_key: Optional[str] = None
 
 
+class SaveApiKeyRequest(BaseModel):
+    api_key: str
+
+
 @app.get("/")
 def serve_index() -> FileResponse:
     return FileResponse(str(FRONTEND_DIR / "index.html"))
@@ -100,8 +115,10 @@ def get_categories(request: Request):
             "ApprovedSignOff",
         ],
         "ai_configured": is_enterprise_ai_configured(),
+        "ai_key_source": get_api_key_source(),
         "default_model": os.getenv("QA_AI_MODEL", "gemini-2.5-flash").strip(),
         "sso_user": sso_user,
+        "app_version": APP_VERSION,
     }
 
 
@@ -146,9 +163,14 @@ async def analyze_xliff(
         if not raw:
             continue
         fname = f.filename or "uploaded.sdlxliff"
+        if fname in raw_file_map:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Two uploaded files are named '{fname}'. Rename one or upload them separately.",
+            )
         raw_file_map[fname] = raw
         try:
-            segs, s_lang, t_lang = parse_xliff_bytes(fname, raw)
+            segs, s_lang, t_lang, parse_warning, structural_skipped = parse_xliff_bytes_detailed(fname, raw)
         except Exception as exc:
             raise HTTPException(status_code=400, detail=f"Failed to parse '{fname}': {exc}")
 
@@ -160,6 +182,8 @@ async def analyze_xliff(
                 target_lang=t_lang or "Unknown",
                 total_segments=len(segs),
                 checked_segments=len(segs),
+                structural_units_skipped=structural_skipped,
+                parse_warning=parse_warning,
             )
         )
 
@@ -207,6 +231,7 @@ async def analyze_xliff(
 
     result = AnalysisResponse(
         run_id=run_id,
+        app_version=APP_VERSION,
         elapsed_ms=elapsed_ms,
         files=file_summaries,
         governance=governance,
@@ -229,10 +254,15 @@ async def run_demo_sample(
 ):
     """Run QA on the built-in EN->DE Patent SDLXLIFF demo sample (zero external files needed)."""
     t0 = time.perf_counter()
-    selected_categories: List[str] = json.loads(categories) if categories else list(CATEGORY_META.keys())
+    try:
+        selected_categories: List[str] = json.loads(categories) if categories else list(CATEGORY_META.keys())
+    except json.JSONDecodeError as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid categories JSON: {exc}")
     selected_categories = [c for c in selected_categories if c not in ("term_verify", "custom")]
 
-    segs, s_lang, t_lang = parse_xliff_bytes(SAMPLE_SDLXLIFF_NAME, SAMPLE_SDLXLIFF_XML)
+    segs, s_lang, t_lang, parse_warning, structural_skipped = parse_xliff_bytes_detailed(
+        SAMPLE_SDLXLIFF_NAME, SAMPLE_SDLXLIFF_XML
+    )
     issues, cat_summaries, governance, checked_count = run_qa_analysis(
         segments=segs,
         categories=selected_categories,
@@ -247,6 +277,7 @@ async def run_demo_sample(
     governance.job_ref = (job_ref or "DEMO").strip()
     result = AnalysisResponse(
         run_id=run_id,
+        app_version=APP_VERSION,
         elapsed_ms=elapsed_ms,
         files=[
             FileSummary(
@@ -255,6 +286,8 @@ async def run_demo_sample(
                 target_lang=t_lang,
                 total_segments=len(segs),
                 checked_segments=checked_count,
+                structural_units_skipped=structural_skipped,
+                parse_warning=parse_warning,
             )
         ],
         governance=governance,
@@ -265,22 +298,15 @@ async def run_demo_sample(
     return result
 
 
-@app.post("/api/models")
-def list_available_models(req: Optional[ListModelsRequest] = Body(default=None)):
-    """
-    Query Gemini's /v1beta/models endpoint using the provided key or the server's .env key
-    so the UI dynamically lists all generateContent-capable models without exposing the key.
-    """
+def _fetch_gemini_models(key: str) -> List[Dict[str, str]]:
+    """Query Gemini /v1beta/models using x-goog-api-key header to validate a key and list models."""
     import urllib.request
     import urllib.error
 
-    key = ((req.api_key if req else None) or "").strip() or os.getenv("QA_AI_API_KEY", "").strip()
-    if not key:
-        raise HTTPException(status_code=400, detail="API key is required to fetch models.")
-
-    url = f"https://generativelanguage.googleapis.com/v1beta/models?key={key}&pageSize=100"
+    url = "https://generativelanguage.googleapis.com/v1beta/models?pageSize=100"
     try:
-        with urllib.request.urlopen(url, timeout=15) as resp:
+        http_req = urllib.request.Request(url, headers={"x-goog-api-key": key})
+        with urllib.request.urlopen(http_req, timeout=15) as resp:
             data = json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         body = exc.read().decode("utf-8", errors="replace")[:250]
@@ -288,7 +314,7 @@ def list_available_models(req: Optional[ListModelsRequest] = Body(default=None))
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Failed to query Gemini models: {exc}")
 
-    models = []
+    models: List[Dict[str, str]] = []
     for m in data.get("models", []):
         methods = m.get("supportedGenerationMethods") or []
         if "generateContent" not in methods:
@@ -302,9 +328,61 @@ def list_available_models(req: Optional[ListModelsRequest] = Body(default=None))
             "display_name": m.get("displayName") or model_id,
         })
 
-    # Sort newest/highest version first
     models.sort(key=lambda x: x["id"], reverse=True)
-    return {"models": models}
+    return models
+
+
+@app.get("/api/settings/api-key")
+def get_api_key_status():
+    """Return whether a Gemini API key is configured (never returns the key itself)."""
+    source = get_api_key_source()
+    return {
+        "configured": is_enterprise_ai_configured(),
+        "source": source,
+    }
+
+
+@app.post("/api/settings/api-key")
+def save_api_key(req: SaveApiKeyRequest):
+    """Validate the pilot Gemini API key against Gemini and save it in Windows Credential Manager."""
+    key = (req.api_key or "").strip()
+    if not key:
+        raise HTTPException(status_code=400, detail="Please enter a Gemini API key.")
+    models = _fetch_gemini_models(key)
+    try:
+        set_api_key(key)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Could not save key to Credential Manager: {exc}")
+    return {
+        "configured": True,
+        "source": get_api_key_source(),
+        "models": models,
+    }
+
+
+@app.delete("/api/settings/api-key")
+def delete_api_key():
+    """Remove the saved Gemini API key from Windows Credential Manager."""
+    try:
+        clear_api_key()
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Could not remove key from Credential Manager: {exc}")
+    return {
+        "configured": is_enterprise_ai_configured(),
+        "source": get_api_key_source(),
+    }
+
+
+@app.post("/api/models")
+def list_available_models(req: Optional[ListModelsRequest] = Body(default=None)):
+    """
+    Query Gemini's /v1beta/models endpoint using the provided key or the saved Credential Manager / .env key
+    so the UI dynamically lists all generateContent-capable models without exposing the key.
+    """
+    key = ((req.api_key if req else None) or "").strip() or get_api_key()
+    if not key:
+        raise HTTPException(status_code=400, detail="API key is required to fetch models.")
+    return {"models": _fetch_gemini_models(key)}
 
 
 @app.post("/api/pass2/{run_id}", response_model=Pass2RunResult)
@@ -362,12 +440,15 @@ def export_updated_xliff(run_id: str, req: Optional[ExportXliffRequest] = Body(d
     for ed in (req.edits if req else []):
         edits_by_file.setdefault(ed.file_name, {})[ed.seg_id] = (ed.old_target, ed.new_target)
 
-    content, media_type, out_name, applied_count, skipped = build_updated_xliff_package(orig_files, edits_by_file)
+    try:
+        content, media_type, out_name, applied_count, skipped = build_updated_xliff_package(orig_files, edits_by_file)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
     headers = {
-        "Content-Disposition": f'attachment; filename="{out_name}"',
+        "Content-Disposition": content_disposition(out_name),
         "X-Applied-Count": str(applied_count),
-        "X-Skipped-Segments": ",".join(skipped),
+        "X-Skipped-Segments": quote(",".join(skipped), safe=""),
     }
     return Response(content=content, media_type=media_type, headers=headers)
 
@@ -397,5 +478,5 @@ def export_report(run_id: str) -> Response:
     return Response(
         content=xlsx_bytes,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        headers={"Content-Disposition": content_disposition(filename)},
     )

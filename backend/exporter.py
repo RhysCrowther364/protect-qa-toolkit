@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import io
 from collections import defaultdict
-from typing import List
+from typing import Any, List
 import openpyxl
 from openpyxl.styles import Alignment, Font, PatternFill
 
@@ -13,12 +13,22 @@ HEADER_FILL = PatternFill(start_color="3B006F", end_color="3B006F", fill_type="s
 HEADER_FONT = Font(name="Calibri", size=10, bold=True, color="FFFFFF")
 BODY_FONT = Font(name="Calibri", size=10, color="1E1B2E")
 BOLD_FONT = Font(name="Calibri", size=10, bold=True, color="3B006F")
+WARN_FILL = PatternFill(start_color="FEF3C7", end_color="FEF3C7", fill_type="solid")
+WARN_FONT = Font(name="Calibri", size=10, bold=True, color="92400E")
 
 SEV_FILLS = {
     "error": PatternFill(start_color="FCE7F3", end_color="FCE7F3", fill_type="solid"),
     "warning": PatternFill(start_color="FEF3C7", end_color="FEF3C7", fill_type="solid"),
     "info": PatternFill(start_color="EDE9FE", end_color="EDE9FE", fill_type="solid"),
 }
+
+def _store_formulas_as_text(wb: openpyxl.Workbook) -> None:
+    """openpyxl turns any string starting with '=' into a formula (<f>). Store those as plain text instead."""
+    for ws in wb.worksheets:
+        for row in ws.iter_rows():
+            for cell in row:
+                if isinstance(cell.value, str) and cell.value.startswith("="):
+                    cell.data_type = "s"
 
 
 def build_excel_report(result: AnalysisResponse) -> bytes:
@@ -30,27 +40,43 @@ def build_excel_report(result: AnalysisResponse) -> bytes:
     ws_sum.title = "Summary & Governance"
     ws_sum.sheet_properties.tabColor = "3B006F"
 
+    warnings = [f.parse_warning for f in result.files if f.parse_warning]
+
     summary_rows = [
-        ("RWS Protect — Quality Assessment Report (Pass 1 Local)", ""),
-        ("Job Type", result.governance.job_type.value),
-        ("AI Pass 2 Policy", "Eligible (Pending EnTech Approval — Demo Mode)" if result.governance.ai_allowed_by_policy else "BLOCKED (Strict Local-Only)"),
+        ("RWS Protect — Quality Assessment Report", ""),
+        ("App Version", result.app_version),
+        ("Job Type", "PCT / EP" if result.governance.job_type.value == "PCT" else result.governance.job_type.value),
+        ("Job Reference", result.governance.job_ref or ""),
+        ("Reviewer", result.governance.user_email or ""),
+        ("AI Pass 2 Policy", "Eligible (Governed PCT / EP)" if result.governance.ai_allowed_by_policy else "BLOCKED (Strict Local-Only)"),
         ("Total Segments Parsed", result.governance.total_segments_parsed),
         ("Segments Checked", result.governance.segments_checked),
         ("Total Issues Flagged", result.governance.total_issues),
         ("Pass 2 Eligible Token Hits", result.governance.ai_eligible_issues),
         ("Data Kept 100% Local (%)", f"{result.governance.data_minimization_pct}%"),
         ("Processing Time (ms)", result.elapsed_ms),
-        ("", ""),
-        ("Category", "Issue Count"),
     ]
+    for w in warnings:
+        summary_rows.append(("XML PARSE WARNING", w))
+
+    summary_rows.append(("", ""))
+    cat_header_row = len(summary_rows) + 1
+    summary_rows.append(("Category", "Issue Count"))
+
     for r_idx, (k, v) in enumerate(summary_rows, start=1):
         c1 = ws_sum.cell(row=r_idx, column=1, value=k)
         c2 = ws_sum.cell(row=r_idx, column=2, value=v)
-        if r_idx in (1, 11):
+        if r_idx in (1, cat_header_row):
             c1.font = HEADER_FONT
             c2.font = HEADER_FONT
             c1.fill = HEADER_FILL
             c2.fill = HEADER_FILL
+        elif k == "XML PARSE WARNING":
+            c1.font = WARN_FONT
+            c2.font = WARN_FONT
+            c1.fill = WARN_FILL
+            c2.fill = WARN_FILL
+            c2.alignment = Alignment(wrap_text=True)
         else:
             c1.font = BOLD_FONT
             c2.font = BODY_FONT
@@ -59,7 +85,7 @@ def build_excel_report(result: AnalysisResponse) -> bytes:
         ws_sum.append([f"{cat.label} ({cat.sheet_name})", cat.issue_count])
 
     ws_sum.column_dimensions["A"].width = 44
-    ws_sum.column_dimensions["B"].width = 52
+    ws_sum.column_dimensions["B"].width = 64
 
     # 2. One Worksheet per Selected Category (@Basic@, @AllCaps@, @Abbreviations@, etc.)
     issues_by_cat = defaultdict(list)
@@ -102,7 +128,7 @@ def build_excel_report(result: AnalysisResponse) -> bytes:
                 iss.detail,
                 iss.suggested_target or "",
                 iss.severity.upper(),
-                "Yes (PCT)" if iss.ai_eligible else "No (Local Only)",
+                "Yes (PCT/EP)" if iss.ai_eligible else "No (Local Only)",
                 iss.ai_judgement or "",
                 iss.ai_reason or "",
                 iss.file_name,
@@ -135,6 +161,7 @@ def build_excel_report(result: AnalysisResponse) -> bytes:
         ws.column_dimensions["K"].width = 32
         ws.column_dimensions["L"].width = 30
 
+    _store_formulas_as_text(wb)
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()

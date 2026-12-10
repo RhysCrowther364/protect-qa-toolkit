@@ -57,10 +57,17 @@ def scrub_sensitive_refs(text: str, protected_tokens: Set[str]) -> Tuple[str, Li
         def _repl(m: regex.Match) -> str:
             nonlocal changed
             matched = m.group(0)
-            # Do not scrub if the match contains or equals the exact token under review
-            m_low = matched.lower()
-            if any(pt in m_low or m_low in pt for pt in protected_lower if len(pt) >= 2):
+            m_low = matched.strip().lower()
+            # Protect ONLY an exact match of the whole span (never let "AG" unmask "Siemens AG")
+            if m_low in protected_lower:
                 return matched
+            # For legal company names, if the flagged QA token is solely the trailing legal suffix
+            # (e.g. "AG" in "Siemens AG"), redact the company name prefix while keeping the suffix visible
+            if placeholder == "[ORG]":
+                parts = matched.rsplit(None, 1)
+                if len(parts) == 2 and parts[1].strip().lower() in protected_lower:
+                    changed = True
+                    return f"{placeholder} {parts[1]}"
             changed = True
             return placeholder
 

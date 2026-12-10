@@ -18,7 +18,8 @@ import urllib.request
 import webbrowser
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent
+FROZEN = getattr(sys, "frozen", False)
+BASE_DIR = Path(sys._MEIPASS) if FROZEN else Path(__file__).resolve().parent
 APP_DATA_DIR = Path(os.environ.get("LOCALAPPDATA", str(BASE_DIR))) / "ProtectQAToolkit"
 LOG_FILE = APP_DATA_DIR / "desktop.log"
 
@@ -42,7 +43,7 @@ def _show_error(msg: str) -> None:
 
 
 def _ensure_dependencies() -> None:
-    required = ["fastapi", "uvicorn", "lxml", "openpyxl", "regex", "multipart", "pydantic"]
+    required = ["fastapi", "uvicorn", "lxml", "openpyxl", "regex", "multipart", "pydantic", "keyring"]
     missing = []
     for mod in required:
         try:
@@ -96,7 +97,8 @@ def main() -> None:
     os.chdir(BASE_DIR)
 
     try:
-        _ensure_dependencies()
+        if not FROZEN:
+            _ensure_dependencies()
 
         import uvicorn
         from backend.main import app

@@ -3,7 +3,7 @@ from __future__ import annotations
 import csv
 import io
 import re
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 from lxml import etree
 import openpyxl
 
@@ -55,17 +55,39 @@ def _extract_clean_text(node: etree._Element) -> str:
     return text
 
 
-def parse_xliff_bytes(file_name: str, data: bytes) -> Tuple[List[Segment], str, str]:
+def parse_xliff_bytes_detailed(file_name: str, data: bytes) -> Tuple[List[Segment], str, str, Optional[str], int]:
     """
     Parse a Trados Enterprise .sdlxliff or standard .xliff file from bytes.
-    Supports arbitrarily deep <g> nesting and both <group>/<trans-unit> and direct <trans-unit>.
+    - Parses strictly first; falls back to recover=True only if XML is damaged/truncated
+      and returns a parse_warning describing the error count and first error line.
+    - Skips empty structural <trans-unit> nodes (without <seg-source>) that have no visible text,
+      so segment counts match Trados Enterprise.
+    Returns (segments, source_lang, target_lang, parse_warning, structural_units_skipped).
     """
-    parser = etree.XMLParser(recover=True, resolve_entities=False, no_network=True)
-    root = etree.fromstring(data, parser=parser)
+    parse_warning: Optional[str] = None
+    strict_parser = etree.XMLParser(recover=False, resolve_entities=False, no_network=True, huge_tree=True)
+    try:
+        root = etree.fromstring(data, parser=strict_parser)
+    except etree.XMLSyntaxError as first_exc:
+        recover_parser = etree.XMLParser(recover=True, resolve_entities=False, no_network=True, huge_tree=True)
+        root = etree.fromstring(data, parser=recover_parser)
+        err_count = len(recover_parser.error_log) or 1
+        first_line = (
+            recover_parser.error_log[0].line
+            if len(recover_parser.error_log) > 0
+            else (first_exc.lineno or "?")
+        )
+        parse_warning = (
+            f"Damaged or truncated XML in '{file_name}': parsed in recovery mode with "
+            f"{err_count} XML error(s) (first error at line {first_line}). "
+            "Some segments may be missing and _QA XLIFF export is blocked for this file."
+        )
+
     if root is None:
         raise ValueError(f"Could not parse XML in '{file_name}'.")
 
     segments: List[Segment] = []
+    structural_units_skipped = 0
     file_src_lang = ""
     file_tgt_lang = ""
 
@@ -127,9 +149,13 @@ def parse_xliff_bytes(file_name: str, data: bytes) -> Tuple[List[Segment], str, 
                 src_el = tu.xpath("./*[local-name()='source']")
                 tgt_el = tu.xpath("./*[local-name()='target']")
                 if src_el:
-                    tid = (tu.get("id") or str(len(segments) + 1)).strip()
                     src_text = _extract_clean_text(src_el[0])
                     tgt_text = _extract_clean_text(tgt_el[0]) if tgt_el else ""
+                    # Drop empty SDLXLIFF structural trans-units that contain only formatting/no text
+                    if not src_text.strip() and not tgt_text.strip():
+                        structural_units_skipped += 1
+                        continue
+                    tid = (tu.get("id") or str(len(segments) + 1)).strip()
                     state = (tgt_el[0].get("state") if tgt_el else None) or ("Translated" if tgt_text.strip() else "NotTranslated")
                     segments.append(
                         Segment(
@@ -143,6 +169,8 @@ def parse_xliff_bytes(file_name: str, data: bytes) -> Tuple[List[Segment], str, 
                             target_lang=tgt_lang,
                         )
                     )
+                else:
+                    structural_units_skipped += 1
 
         # 2. XLIFF 2.0 fallback (<unit><segment>)
         if not trans_units:
@@ -153,6 +181,9 @@ def parse_xliff_bytes(file_name: str, data: bytes) -> Tuple[List[Segment], str, 
                 if src_el:
                     src_text = _extract_clean_text(src_el[0])
                     tgt_text = _extract_clean_text(tgt_el[0]) if tgt_el else ""
+                    if not src_text.strip() and not tgt_text.strip():
+                        structural_units_skipped += 1
+                        continue
                     state = seg_el.get("state") or ("Translated" if tgt_text.strip() else "NotTranslated")
                     segments.append(
                         Segment(
@@ -167,7 +198,13 @@ def parse_xliff_bytes(file_name: str, data: bytes) -> Tuple[List[Segment], str, 
                         )
                     )
 
-    return segments, file_src_lang, file_tgt_lang
+    return segments, file_src_lang, file_tgt_lang, parse_warning, structural_units_skipped
+
+
+def parse_xliff_bytes(file_name: str, data: bytes) -> Tuple[List[Segment], str, str]:
+    """Backwards-compatible wrapper returning (segments, source_lang, target_lang)."""
+    segments, src_lang, tgt_lang, _warn, _skipped = parse_xliff_bytes_detailed(file_name, data)
+    return segments, src_lang, tgt_lang
 
 
 # Language name / code aliases for auto-detecting columns in multi-language Trados Enterprise Excel termbases
@@ -209,7 +246,7 @@ def _header_matches_lang(header: str, lang_tag: str) -> bool:
 
 def _parse_tbx_bytes(data: bytes, source_lang: str, target_lang: str) -> List[TermEntry]:
     """Parse Trados Enterprise / MultiTerm .tbx (v2/v3) or MultiTerm XML termbase."""
-    parser = etree.XMLParser(recover=True, resolve_entities=False, no_network=True)
+    parser = etree.XMLParser(recover=True, resolve_entities=False, no_network=True, huge_tree=True)
     root = etree.fromstring(data, parser=parser)
     if root is None:
         return []
