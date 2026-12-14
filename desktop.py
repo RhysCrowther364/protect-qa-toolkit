@@ -102,9 +102,11 @@ def main() -> None:
 
         import uvicorn
         from backend.main import app
+        from backend.pass2_service import APP_VERSION
 
         port = _find_free_port(8000)
         url = f"http://127.0.0.1:{port}"
+        app_url = f"{url}/?v={APP_VERSION}"
 
         # log_config=None avoids uvicorn's default formatter calling isatty() on None
         config = uvicorn.Config(app, host="127.0.0.1", port=port, log_config=None)
@@ -120,10 +122,14 @@ def main() -> None:
         if browser:
             profile_dir = APP_DATA_DIR / "browser-profile"
             profile_dir.mkdir(parents=True, exist_ok=True)
+            # Clear stale HTTP disk cache on launch while preserving localStorage (@rws.com login)
+            for cache_sub in (profile_dir / "Default" / "Cache", profile_dir / "Default" / "Code Cache"):
+                if cache_sub.exists():
+                    shutil.rmtree(cache_sub, ignore_errors=True)
             proc = subprocess.Popen(
                 [
                     browser,
-                    f"--app={url}",
+                    f"--app={app_url}",
                     f"--user-data-dir={profile_dir}",
                     "--window-size=1440,920",
                     "--no-first-run",
@@ -134,7 +140,7 @@ def main() -> None:
             server.should_exit = True
             t.join(timeout=3.0)
         else:
-            webbrowser.open(url)
+            webbrowser.open(app_url)
             while t.is_alive():
                 time.sleep(1.0)
     except Exception:

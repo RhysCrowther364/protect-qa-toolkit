@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import time
 import uuid
 from pathlib import Path
@@ -26,7 +27,7 @@ from .xliff_updater import build_updated_xliff_package
 # Load local gitignored .env (if present) so EnTech dev key stays loaded automatically
 load_local_env()
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+BASE_DIR = Path(sys._MEIPASS) if getattr(sys, "frozen", False) else Path(__file__).resolve().parent.parent
 FRONTEND_DIR = BASE_DIR / "frontend"
 
 app = FastAPI(
@@ -50,6 +51,16 @@ _RUN_FILES: Dict[str, Dict[str, bytes]] = {}
 _MAX_CACHED_RUNS = 20
 
 app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
+
+
+@app.middleware("http")
+async def _no_cache_ui_assets(request: Request, call_next):
+    """Prevent Edge's persistent desktop profile from ever serving stale HTML/JS/CSS after an upgrade."""
+    response = await call_next(request)
+    if request.url.path == "/" or request.url.path.startswith("/static/"):
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+    return response
 
 
 def _cache_run(result: AnalysisResponse, raw_files: Dict[str, bytes]) -> None:
@@ -88,7 +99,10 @@ class SaveApiKeyRequest(BaseModel):
 
 @app.get("/")
 def serve_index() -> FileResponse:
-    return FileResponse(str(FRONTEND_DIR / "index.html"))
+    return FileResponse(
+        str(FRONTEND_DIR / "index.html"),
+        headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"},
+    )
 
 
 @app.get("/api/categories")
