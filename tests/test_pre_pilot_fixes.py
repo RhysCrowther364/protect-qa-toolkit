@@ -364,3 +364,107 @@ def test_api_key_settings_endpoints_never_expose_key(monkeypatch):
     r3 = client.delete("/api/settings/api-key")
     assert r3.status_code == 200
     assert r3.json() == {"configured": False, "source": "none"}
+
+
+# ---------------------------------------------------------------------------
+# Language-Combination Rule Profiles (European vs. Asian CJK: ZH / JA / KO)
+# ---------------------------------------------------------------------------
+def test_language_profile_detection_and_cjk_rules():
+    from backend.locale_rules import resolve_rule_profile, normalize_number_safe, check_cjk_checklist_rules
+
+    assert resolve_rule_profile("en-GB", "es-MX") == ("european_european", "European ↔ European")
+    assert resolve_rule_profile("en-US", "zh-CN") == ("eu_to_cjk", "European → Asian (CJK)")
+    assert resolve_rule_profile("ja-JP", "en-GB") == ("cjk_to_eu", "Asian (CJK) → European")
+    assert resolve_rule_profile("zh-CN", "ko-KR") == ("cjk_cjk", "Asian (CJK) ↔ Asian (CJK)")
+
+    # European decimal comma allowed in EU-EU, NOT in EN-ZH
+    assert normalize_number_safe("1,5", allow_eu_decimal_comma=True) == "1.5"
+    assert normalize_number_safe("1,5", allow_eu_decimal_comma=False) == "1,5"
+    # Full-width Japanese/Chinese digits normalize cleanly
+    assert normalize_number_safe("１，２５０．５０", allow_eu_decimal_comma=False) == "1250.50"
+
+    # Max's VBA Chinese checklist rules: half-width trailing punctuation & trailing conjunction
+    f1 = check_cjk_checklist_rules("The device comprises a sensor;", "该装置包括传感器;", "en-US", "zh-CN")
+    assert any("Half-width trailing ';'" in hit and sugg == "该装置包括传感器；" for hit, _, sugg in f1)
+
+    f2 = check_cjk_checklist_rules("a first layer; and", "第一层；", "en-US", "zh-CN")
+    assert any("Trailing conjunction (and)" in hit for hit, _, _ in f2)
+
+    f3 = check_cjk_checklist_rules("a first layer; and", "第一层；并且", "en-US", "zh-CN")
+    assert f3 == []
+
+
+def test_api_cjk_xliff_profile_and_fullwidth_numeric_matching():
+    zh_xliff = """<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:sdl="http://sdl.com/FileTypes/SdlXliff/1.0" version="1.2">
+  <file original="patent_zh.docx" source-language="en-US" target-language="zh-CN" datatype="x-sdlfilterframework2">
+    <body>
+      <trans-unit id="tu-1">
+        <source>The 1st layer has 100.5 mg of compound.</source>
+        <seg-source><mrk mtype="seg" mid="1">The 1st layer has 100.5 mg of compound.</mrk></seg-source>
+        <target><mrk mtype="seg" mid="1">第一层含有１００．５毫克化合物。</mrk></target>
+        <sdl:seg-defs><sdl:seg id="1" conf="Translated"/></sdl:seg-defs>
+      </trans-unit>
+      <trans-unit id="tu-2">
+        <source>The device comprises a pump;</source>
+        <seg-source><mrk mtype="seg" mid="2">The device comprises a pump;</mrk></seg-source>
+        <target><mrk mtype="seg" mid="2">该装置包括泵;</mrk></target>
+        <sdl:seg-defs><sdl:seg id="2" conf="Translated"/></sdl:seg-defs>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>
+""".encode("utf-8")
+
+    client = TestClient(app)
+    resp = client.post(
+        "/api/analyze",
+        files=[("files", ("patent_zh.sdlxliff", zh_xliff, "application/xml"))],
+        data={"job_type": "DCT", "categories": '["numeric","alphanum","checklist"]'},
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["files"][0]["source_lang"] == "en-US"
+    assert body["files"][0]["target_lang"] == "zh-CN"
+    assert body["files"][0]["rule_profile"] == "European → Asian (CJK)"
+    assert body["governance"]["rule_profile"] == "European → Asian (CJK)"
+
+    # SEG 1 should have 0 numeric/alphanum issues (1st <-> 第一 and 100.5 <-> １００．５ matched!)
+    seg1_issues = [i for i in body["issues"] if i["seg_id"] == "1"]
+    assert seg1_issues == []
+
+    # SEG 2 should flag half-width trailing ';' with suggested fix '；'
+    seg2_issues = [i for i in body["issues"] if i["seg_id"] == "2"]
+    assert any(i["category"] == "checklist" and i["suggested_target"] == "该装置包括泵；" for i in seg2_issues)
+
+
+def test_spaced_alphanum_2N_2x_not_flagged_and_no_doubled_suffix():
+    xliff = """<?xml version="1.0" encoding="utf-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:sdl="http://sdl.com/FileTypes/SdlXliff/1.0" version="1.2">
+  <file original="chem.docx" source-language="en-GB" target-language="es-MX" datatype="x-sdlfilterframework2">
+    <body>
+      <trans-unit id="tu-1049">
+        <source>basified with an aqueous 2N sodium hydroxide solution.</source>
+        <seg-source><mrk mtype="seg" mid="1049">basified with an aqueous 2N sodium hydroxide solution.</mrk></seg-source>
+        <target><mrk mtype="seg" mid="1049">se basificó con una solución acuosa de hidróxido de sodio 2 N.</mrk></target>
+        <sdl:seg-defs><sdl:seg id="1049" conf="Translated"/></sdl:seg-defs>
+      </trans-unit>
+      <trans-unit id="tu-1050">
+        <source>extracted with ethyl acetate (2x 50 mL).</source>
+        <seg-source><mrk mtype="seg" mid="1050">extracted with ethyl acetate (2x 50 mL).</mrk></seg-source>
+        <target><mrk mtype="seg" mid="1050">se extrajo con acetato de etilo (2 x 50 ml).</mrk></target>
+        <sdl:seg-defs><sdl:seg id="1050" conf="Translated"/></sdl:seg-defs>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>
+""".encode("utf-8")
+
+    client = TestClient(app)
+    resp = client.post(
+        "/api/analyze",
+        files=[("files", ("chem.sdlxliff", xliff, "application/xml"))],
+        data={"job_type": "DCT", "categories": '["alphanum"]'},
+    )
+    assert resp.status_code == 200
+    assert resp.json()["issues"] == []

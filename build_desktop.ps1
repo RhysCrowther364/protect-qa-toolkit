@@ -6,7 +6,7 @@ $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $Root
 
 Write-Host "=== 1. Running pytest regression suite ===" -ForegroundColor Cyan
-python -m pytest -v tests/test_pre_pilot_fixes.py
+python -m pytest -v tests/
 if ($LASTEXITCODE -ne 0) { throw "Tests failed; aborting build." }
 
 Write-Host "=== 2. Cleaning previous build artifacts ===" -ForegroundColor Cyan

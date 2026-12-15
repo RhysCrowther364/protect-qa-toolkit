@@ -55,6 +55,11 @@
   const xliffInput = el("xliffInput");
   const browseXliffBtn = el("browseXliffBtn");
   const fileList = el("fileList");
+  const detectedLangBox = el("detectedLangBox");
+  const fallbackLangBox = el("fallbackLangBox");
+  const fallbackSrcLang = el("fallbackSrcLang");
+  const fallbackTgtLang = el("fallbackTgtLang");
+  const fileLangCache = new WeakMap(); // File -> { src, tgt }
   const termInput = el("termInput");
   const loadDemoBtn = el("loadDemoBtn");
   const runQaBtn = el("runQaBtn");
@@ -370,6 +375,96 @@
     xliffInput.value = "";
   });
 
+  function formatLangPlainText(code) {
+    if (!code) return "Unknown";
+    try {
+      const dn = new Intl.DisplayNames(["en"], { type: "language" });
+      const label = dn.of(code);
+      if (label && label.toLowerCase() !== code.toLowerCase()) {
+        return `${label} (${code})`;
+      }
+    } catch (_) {}
+    return code;
+  }
+
+  function isCjkCode(code) {
+    if (!code) return false;
+    const base = code.trim().toLowerCase().replace("_", "-").split("-")[0];
+    return base === "zh" || base === "ja" || base === "ko";
+  }
+
+  function resolveProfileLabel(src, tgt) {
+    const sCjk = isCjkCode(src);
+    const tCjk = isCjkCode(tgt);
+    if (sCjk && tCjk) return "Asian (CJK) ↔ Asian (CJK)";
+    if (!sCjk && tCjk) return "European → Asian (CJK)";
+    if (sCjk && !tCjk) return "Asian (CJK) → European";
+    return "European ↔ European";
+  }
+
+  async function detectXliffLanguages(file) {
+    if (fileLangCache.has(file)) return fileLangCache.get(file);
+    try {
+      // Read only the first 64 KB to locate <file source-language="..." target-language="..."> instantly
+      const head = await file.slice(0, 65536).text();
+      const sMatch = head.match(/\b(?:source-language|srcLang)\s*=\s*["']([^"']+)["']/i);
+      const tMatch = head.match(/\b(?:target-language|trgLang)\s*=\s*["']([^"']+)["']/i);
+      const info = {
+        src: sMatch ? sMatch[1].trim() : "",
+        tgt: tMatch ? tMatch[1].trim() : "",
+      };
+      fileLangCache.set(file, info);
+      return info;
+    } catch (_) {
+      const info = { src: "", tgt: "" };
+      fileLangCache.set(file, info);
+      return info;
+    }
+  }
+
+  async function updateDetectedLangDisplay() {
+    if (uploadedFiles.length === 0) {
+      detectedLangBox.classList.add("hidden");
+      detectedLangBox.innerHTML = "";
+      fallbackLangBox.classList.add("hidden");
+      return;
+    }
+    const pairs = [];
+    let anyMissing = false;
+    for (const f of uploadedFiles) {
+      const info = await detectXliffLanguages(f);
+      if (!info.src || !info.tgt) {
+        anyMissing = true;
+      } else {
+        const key = `${info.src}→${info.tgt}`;
+        if (!pairs.some((p) => p.key === key)) {
+          pairs.push({ key, src: info.src, tgt: info.tgt });
+        }
+      }
+    }
+
+    if (pairs.length > 0) {
+      const lines = pairs.map((p) => {
+        const profile = resolveProfileLabel(p.src, p.tgt);
+        return `<div><strong>Detected Language Pair:</strong> ${escapeHtml(formatLangPlainText(p.src))} → ${escapeHtml(formatLangPlainText(p.tgt))}</div>` +
+               `<div class="tiny muted">Active Rule Profile: <strong>${escapeHtml(profile)}</strong></div>`;
+      });
+      detectedLangBox.innerHTML = lines.join("");
+      detectedLangBox.classList.remove("hidden");
+    } else {
+      detectedLangBox.classList.add("hidden");
+      detectedLangBox.innerHTML = "";
+    }
+
+    if (anyMissing) {
+      fallbackLangBox.classList.remove("hidden");
+    } else {
+      fallbackLangBox.classList.add("hidden");
+      fallbackSrcLang.value = "";
+      fallbackTgtLang.value = "";
+    }
+  }
+
   function addFiles(files) {
     for (const f of files) {
       if (!uploadedFiles.some((x) => x.name === f.name && x.size === f.size)) {
@@ -396,6 +491,7 @@
       });
     });
     runQaBtn.disabled = uploadedFiles.length === 0;
+    updateDetectedLangDisplay();
   }
 
   // ------------------------------------------------------------------
@@ -421,6 +517,12 @@
       fd.append("custom_src", el("customSrc").value || "");
       fd.append("custom_tgt", el("customTgt").value || "");
       fd.append("custom_regex", String(el("customRegex").checked));
+      if (fallbackSrcLang && fallbackSrcLang.value) {
+        fd.append("fallback_source_lang", fallbackSrcLang.value);
+      }
+      if (fallbackTgtLang && fallbackTgtLang.value) {
+        fd.append("fallback_target_lang", fallbackTgtLang.value);
+      }
 
       const res = await fetch("/api/analyze", { method: "POST", body: fd });
       if (!res.ok) {
@@ -617,10 +719,11 @@
 
     el("kpiSegments").textContent = g.segments_checked;
     const f0 = data.files[0];
+    const prof = g.rule_profile ? ` · ${g.rule_profile}` : "";
     el("kpiLangPair").textContent =
       data.files.length > 1
-        ? `${data.files.length} files (${f0.source_lang} → ${f0.target_lang})`
-        : `${f0.source_lang} → ${f0.target_lang}`;
+        ? `${data.files.length} files (${f0.source_lang} → ${f0.target_lang})${prof}`
+        : `${f0.source_lang} → ${f0.target_lang}${prof}`;
 
     el("kpiTime").textContent = `Completed in ${data.elapsed_ms} ms (100% local)`;
     el("kpiLocalPct").textContent = `${g.data_minimization_pct}%`;

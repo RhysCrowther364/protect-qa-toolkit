@@ -45,6 +45,7 @@ def build_excel_report(result: AnalysisResponse) -> bytes:
     summary_rows = [
         ("RWS Protect — Quality Assessment Report", ""),
         ("App Version", result.app_version),
+        ("Language Rule Profile", result.governance.rule_profile),
         ("Job Type", "PCT / EP" if result.governance.job_type.value == "PCT" else result.governance.job_type.value),
         ("Job Reference", result.governance.job_ref or ""),
         ("Reviewer", result.governance.user_email or ""),

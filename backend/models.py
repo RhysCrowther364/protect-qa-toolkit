@@ -103,6 +103,7 @@ class GovernanceSummary(BaseModel):
     ai_credentials_configured: bool = False
     policy_banner: str
     planned_endpoint: str
+    rule_profile: str = "European ↔ European"
     user_email: str = ""
     job_ref: str = ""
     source_word_count: int = 0
@@ -120,6 +121,7 @@ class FileSummary(BaseModel):
     file_name: str
     source_lang: str
     target_lang: str
+    rule_profile: str = "European ↔ European"
     total_segments: int
     checked_segments: int
     structural_units_skipped: int = 0
@@ -128,7 +130,7 @@ class FileSummary(BaseModel):
 
 class AnalysisResponse(BaseModel):
     run_id: str
-    app_version: str = "0.2.1"
+    app_version: str = "0.2.2"
     elapsed_ms: int
     files: List[FileSummary]
     governance: GovernanceSummary

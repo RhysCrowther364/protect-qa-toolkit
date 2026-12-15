@@ -17,6 +17,7 @@ from pydantic import BaseModel
 from .env_loader import load_local_env
 from .exporter import build_excel_report
 from .keystore import clear_api_key, get_api_key, get_api_key_source, set_api_key
+from .locale_rules import resolve_rule_profile
 from .models import AnalysisResponse, FileSummary, JobType, Pass2RunResult, Segment, TermEntry
 from .pass2_service import APP_VERSION, USAGE_LOG_PATH, execute_pass2_review, execute_pass2_stream, is_enterprise_ai_configured, record_usage_log
 from .qa_engine import CATEGORY_META, run_qa_analysis
@@ -159,6 +160,8 @@ async def analyze_xliff(
     custom_src: str = Form(""),
     custom_tgt: str = Form(""),
     custom_regex: bool = Form(False),
+    fallback_source_lang: str = Form(""),
+    fallback_target_lang: str = Form(""),
 ):
     t0 = time.perf_counter()
 
@@ -188,12 +191,23 @@ async def analyze_xliff(
         except Exception as exc:
             raise HTTPException(status_code=400, detail=f"Failed to parse '{fname}': {exc}")
 
+        eff_s_lang = s_lang or (fallback_source_lang or "").strip()
+        eff_t_lang = t_lang or (fallback_target_lang or "").strip()
+        if eff_s_lang or eff_t_lang:
+            for sg in segs:
+                if not sg.source_lang and eff_s_lang:
+                    sg.source_lang = eff_s_lang
+                if not sg.target_lang and eff_t_lang:
+                    sg.target_lang = eff_t_lang
+        _, profile_label = resolve_rule_profile(eff_s_lang, eff_t_lang)
+
         all_segments.extend(segs)
         file_summaries.append(
             FileSummary(
                 file_name=fname,
-                source_lang=s_lang or "Unknown",
-                target_lang=t_lang or "Unknown",
+                source_lang=eff_s_lang or "Unknown",
+                target_lang=eff_t_lang or "Unknown",
+                rule_profile=profile_label,
                 total_segments=len(segs),
                 checked_segments=len(segs),
                 structural_units_skipped=structural_skipped,
@@ -289,6 +303,7 @@ async def run_demo_sample(
     run_id = uuid.uuid4().hex[:12]
     governance.user_email = _resolve_user_email(request, user_email)
     governance.job_ref = (job_ref or "DEMO").strip()
+    _, demo_profile = resolve_rule_profile(s_lang, t_lang)
     result = AnalysisResponse(
         run_id=run_id,
         app_version=APP_VERSION,
@@ -298,6 +313,7 @@ async def run_demo_sample(
                 file_name=SAMPLE_SDLXLIFF_NAME,
                 source_lang=s_lang,
                 target_lang=t_lang,
+                rule_profile=demo_profile,
                 total_segments=len(segs),
                 checked_segments=checked_count,
                 structural_units_skipped=structural_skipped,

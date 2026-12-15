@@ -22,29 +22,29 @@ def normalize_super_sub(text: str) -> str:
 # ---------------------------------------------------------------------------
 # 2. Safe Number Normalization (Decimal comma/dot, thousands, leading zero .5 <-> 0.5)
 # ---------------------------------------------------------------------------
-def normalize_number_safe(token: str) -> str:
+def normalize_number_safe(token: str, allow_eu_decimal_comma: bool = True) -> str:
     """
-    Normalize European & English number formats safely without stripping significant trailing zeros:
+    Normalize European, English & CJK number formats safely without stripping significant trailing zeros:
       1,250.50 == 1.250,50 == 1 250,50 == 1'250.50 -> '1250.50'
       .5 == 0.5 == 0,5 -> '0.5'
+    When allow_eu_decimal_comma=False (e.g. EN <-> ZH/JA/KO where decimals use '.'),
+    a single comma like '1,5' is NOT treated as a decimal point.
     """
-    s = normalize_super_sub(token)
+    s = normalize_fullwidth(normalize_super_sub(token))
     s = s.replace("\u00a0", "").replace("\u202f", "").replace(" ", "").replace("'", "")
-    if s.startswith(".") or s.startswith(","):
+    if s.startswith(".") or (allow_eu_decimal_comma and s.startswith(",")):
         s = "0" + s
 
     if "." in s and "," in s:
-        if s.rfind(",") > s.rfind("."):
+        if allow_eu_decimal_comma and s.rfind(",") > s.rfind("."):
             s = s.replace(".", "").replace(",", ".")
         else:
             s = s.replace(",", "")
     elif "," in s:
         parts = s.split(",")
-        if len(parts) == 2 and len(parts[1]) != 3:
-            s = s.replace(",", ".")
-        elif all(len(p) == 3 for p in parts[1:]):
+        if all(len(p) == 3 for p in parts[1:]):
             s = s.replace(",", "")
-        else:
+        elif allow_eu_decimal_comma:
             s = s.replace(",", ".")
     elif "." in s:
         parts = s.split(".")
@@ -265,3 +265,187 @@ def has_eu_acronym_equivalent(token: str, target_text: str) -> bool:
         return True
 
     return False
+
+
+# ---------------------------------------------------------------------------
+# 8. Language-Combination Rule Profiles & Asian (CJK: ZH / JA / KO) Rules
+#    (Ported from Max's BET VBA VMod_CheckList / VMod_Content_Num / VMod_Symbol)
+# ---------------------------------------------------------------------------
+CJK_BASE_LANGS = {"zh", "ja", "ko"}
+
+# Languages that use '.' for decimals (not European decimal comma)
+DOT_DECIMAL_LANGS = {"en", "zh", "ja", "ko"}
+
+_FULLWIDTH_TABLE = str.maketrans({
+    **{chr(0xFF10 + i): str(i) for i in range(10)},          # ０-９ -> 0-9
+    **{chr(0xFF21 + i): chr(65 + i) for i in range(26)},     # Ａ-Ｚ -> A-Z
+    **{chr(0xFF41 + i): chr(97 + i) for i in range(26)},     # ａ-ｚ -> a-z
+    "＜": "<", "＞": ">", "＋": "+", "－": "-", "＃": "#",
+    "％": "%", "＠": "@", "＄": "$", "．": ".", "，": ",",
+})
+
+
+def _base_lang(lang: str) -> str:
+    if not lang:
+        return ""
+    return lang.strip().lower().replace("_", "-").split("-", 1)[0]
+
+
+def is_cjk_lang(lang: str) -> bool:
+    return _base_lang(lang) in CJK_BASE_LANGS
+
+
+def normalize_fullwidth(text: str) -> str:
+    """Convert CJK full-width ASCII digits/letters/math symbols to standard half-width equivalents."""
+    return text.translate(_FULLWIDTH_TABLE)
+
+
+def resolve_rule_profile(source_lang: str, target_lang: str) -> Tuple[str, str]:
+    """
+    Determine the QA regex rule profile from (source_lang, target_lang):
+      - cjk_cjk:            Asian (CJK) ↔ Asian (CJK)
+      - eu_to_cjk:          European → Asian (CJK)
+      - cjk_to_eu:          Asian (CJK) → European
+      - european_european:  European ↔ European
+    """
+    s_cjk = is_cjk_lang(source_lang)
+    t_cjk = is_cjk_lang(target_lang)
+    if s_cjk and t_cjk:
+        return "cjk_cjk", "Asian (CJK) ↔ Asian (CJK)"
+    if not s_cjk and t_cjk:
+        return "eu_to_cjk", "European → Asian (CJK)"
+    if s_cjk and not t_cjk:
+        return "cjk_to_eu", "Asian (CJK) → European"
+    return "european_european", "European ↔ European"
+
+
+def uses_eu_decimal_comma(source_lang: str, target_lang: str) -> bool:
+    """True when at least one side is a European comma-decimal language (e.g. DE, FR, ES, IT, NL, PL)."""
+    sb, tb = _base_lang(source_lang), _base_lang(target_lang)
+    if not sb and not tb:
+        return True
+    return (sb not in DOT_DECIMAL_LANGS and bool(sb)) or (tb not in DOT_DECIMAL_LANGS and bool(tb))
+
+
+CJK_SMALL_NUMBERS: Dict[str, Set[str]] = {
+    "0": {"零", "〇", "영", "공"},
+    "1": {"一", "壹", "一つ", "일", "하나"},
+    "2": {"二", "两", "兩", "貳", "二つ", "이", "둘"},
+    "3": {"三", "參", "三つ", "삼", "셋"},
+    "4": {"四", "肆", "四つ", "사", "넷"},
+    "5": {"五", "伍", "五つ", "오", "다섯"},
+    "6": {"六", "陸", "六つ", "육", "여섯"},
+    "7": {"七", "柒", "七つ", "칠", "일곱"},
+    "8": {"八", "捌", "八つ", "팔", "여덟"},
+    "9": {"九", "玖", "九つ", "구", "아홉"},
+    "10": {"十", "拾", "십", "열"},
+}
+
+
+def is_cjk_ordinal_matched(token: str, target_text: str) -> bool:
+    """Match English ordinals (1st/2nd/3rd) against CJK ordinals (第一/第1/1番目/제1)."""
+    m = RE_EN_ORDINAL.match(token.strip())
+    if not m:
+        return False
+    num = m.group(1)
+    t_norm = normalize_fullwidth(normalize_super_sub(target_text))
+    if regex.search(rf"(?:第|제)\s*{regex.escape(num)}(?!\d)", t_norm):
+        return True
+    if regex.search(rf"(?<!\d){regex.escape(num)}\s*(?:番目|번째)", t_norm):
+        return True
+    cjk_words = CJK_SMALL_NUMBERS.get(num)
+    if cjk_words:
+        for w in cjk_words:
+            if f"第{w}" in t_norm or f"제{w}" in t_norm:
+                return True
+    return False
+
+
+def is_cjk_small_number_spelled(num_str: str, text: str) -> bool:
+    """Match small integers 0–10 against Chinese/Japanese/Korean numerals."""
+    if not num_str.isdigit():
+        return False
+    words = CJK_SMALL_NUMBERS.get(num_str)
+    if not words:
+        return False
+    return any(w in text for w in words)
+
+
+# CJK <-> Western trailing punctuation equivalence pairs (from Max's VMod_CheckList.bas)
+_WESTERN_TO_CJK_END = {".": "。", ";": "；", ":": "：", ",": "，"}
+_CJK_TO_WESTERN_END = {"。": ".", "；": ";", "：": ":", "，": ","}
+
+_RE_EN_DE_TRAIL_AND = regex.compile(r"\b(?:and|und)$", regex.IGNORECASE)
+_RE_EN_DE_TRAIL_OR = regex.compile(r"\b(?:or|oder(?:\s+dass)?)$", regex.IGNORECASE)
+_RE_ZH_TRAIL_AND = regex.compile(r"(?:并?且|以?及|和)[;；,，]?$")
+_RE_ZH_TRAIL_OR = regex.compile(r"(?:或者?)[;；,，]?$")
+
+
+def check_cjk_checklist_rules(
+    source: str,
+    target: str,
+    source_lang: str,
+    target_lang: str,
+) -> List[Tuple[str, str, Optional[str]]]:
+    """
+    Language-specific CJK checklist checks ported from Max's BET VBA VMod_CheckList.bas:
+    1. Half-width vs full-width trailing punctuation consistency for ZH/JA targets (and reverse for CJK->EU).
+    2. Chinese trailing conjunction check (and/und -> 并且/以及/和, or/oder -> 或者/或).
+    Returns list of (rule_hit, detail, suggested_target).
+    """
+    findings: List[Tuple[str, str, Optional[str]]] = []
+    s_base = _base_lang(source_lang)
+    t_base = _base_lang(target_lang)
+    ss = source.strip()
+    ts = target.strip()
+    if not ss or not ts:
+        return findings
+
+    # 1a. European -> Chinese / Japanese: flag stray ASCII trailing punctuation (;, :, ,) instead of full-width
+    if not is_cjk_lang(source_lang) and t_base in ("zh", "ja"):
+        if ts[-1] in (";", ":", ",") and ss[-1] in (";", ":", ","):
+            expected = _WESTERN_TO_CJK_END[ts[-1]]
+            sugg = ts[:-1] + expected
+            findings.append((
+                f"Half-width trailing '{ts[-1]}'",
+                f"Target ({target_lang}) ends with half-width '{ts[-1]}' instead of full-width '{expected}'.",
+                sugg,
+            ))
+        elif ss.endswith(".") and not ss.endswith("...") and ts.endswith(".") and not ts.endswith("..."):
+            # Avoid flagging short headings/abbreviations; flag full sentences ending in ASCII '.'
+            if len(ts) >= 12 and regex.search(r"[\u4e00-\u9fff\u3040-\u30ff]", ts):
+                sugg = ts[:-1] + "。"
+                findings.append((
+                    "Half-width trailing '.'",
+                    f"Target ({target_lang}) ends with ASCII '.' instead of full-width '。'.",
+                    sugg,
+                ))
+
+    # 1b. CJK -> European: flag stray full-width CJK trailing punctuation (。；：，) left in European target
+    if is_cjk_lang(source_lang) and not is_cjk_lang(target_lang):
+        if ts[-1] in _CJK_TO_WESTERN_END:
+            expected = _CJK_TO_WESTERN_END[ts[-1]]
+            sugg = ts[:-1] + expected
+            findings.append((
+                f"Full-width trailing '{ts[-1]}'",
+                f"European target ({target_lang}) ends with CJK full-width '{ts[-1]}' instead of '{expected}'.",
+                sugg,
+            ))
+
+    # 2. Chinese trailing conjunction parity (patent claim list items: "; and" -> "；并且" / "；和")
+    if not is_cjk_lang(source_lang) and t_base == "zh":
+        ss_no_punct = ss.rstrip(" ;:,.")
+        if _RE_EN_DE_TRAIL_AND.search(ss_no_punct) and not _RE_ZH_TRAIL_AND.search(ts):
+            findings.append((
+                "Trailing conjunction (and)",
+                "Source ends with 'and'/'und', but Chinese target does not end with '并且'/'以及'/'和'.",
+                None,
+            ))
+        elif _RE_EN_DE_TRAIL_OR.search(ss_no_punct) and not _RE_ZH_TRAIL_OR.search(ts):
+            findings.append((
+                "Trailing conjunction (or)",
+                "Source ends with 'or'/'oder', but Chinese target does not end with '或者'/'或'.",
+                None,
+            ))
+
+    return findings

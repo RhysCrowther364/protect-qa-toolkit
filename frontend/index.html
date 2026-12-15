@@ -52,6 +52,38 @@
 
         <ul id="fileList" class="file-list"></ul>
 
+        <!-- Automatic XLIFF Language Pair Recognition (plain text) -->
+        <div id="detectedLangBox" class="hidden" style="margin-top:8px; padding:8px 10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; font-size:12px; line-height:1.45; color:#1e1b2e;"></div>
+
+        <!-- Fallback selector (hidden unless an XLIFF is missing language attributes) -->
+        <div id="fallbackLangBox" class="hidden" style="margin-top:6px; padding:8px 10px; background:#fef3c7; border:1px solid #f59e0b; border-radius:6px; font-size:12px;">
+          <div style="font-weight:700; color:#92400e; margin-bottom:5px;">⚠ Language tags not found in XLIFF — optional fallback:</div>
+          <div style="display:flex; gap:6px;">
+            <select id="fallbackSrcLang" class="sort-select" style="flex:1;" title="Fallback Source Language">
+              <option value="">Source (Auto / European)</option>
+              <option value="en-GB">English (en-GB)</option>
+              <option value="de-DE">German (de-DE)</option>
+              <option value="fr-FR">French (fr-FR)</option>
+              <option value="es-ES">Spanish (es-ES)</option>
+              <option value="zh-CN">Chinese Simplified (zh-CN)</option>
+              <option value="zh-TW">Chinese Traditional (zh-TW)</option>
+              <option value="ja-JP">Japanese (ja-JP)</option>
+              <option value="ko-KR">Korean (ko-KR)</option>
+            </select>
+            <select id="fallbackTgtLang" class="sort-select" style="flex:1;" title="Fallback Target Language">
+              <option value="">Target (Auto / European)</option>
+              <option value="en-GB">English (en-GB)</option>
+              <option value="de-DE">German (de-DE)</option>
+              <option value="fr-FR">French (fr-FR)</option>
+              <option value="es-MX">Spanish (es-MX)</option>
+              <option value="zh-CN">Chinese Simplified (zh-CN)</option>
+              <option value="zh-TW">Chinese Traditional (zh-TW)</option>
+              <option value="ja-JP">Japanese (ja-JP)</option>
+              <option value="ko-KR">Korean (ko-KR)</option>
+            </select>
+          </div>
+        </div>
+
         <div class="field-stack" style="margin-top:10px;">
           <label for="jobRefInput" class="tiny muted" style="font-weight:600;">TE Job / Project Reference (for internal usage log only — never sent to AI)</label>
           <input type="text" id="jobRefInput" placeholder="e.g. TE-2026-04821 (optional)" />
@@ -318,10 +350,10 @@
   </div>
 
   <footer style="display:flex; justify-content:space-between; align-items:center; padding:8px 20px; font-size:11.5px; color:#64748b; border-top:1px solid #e2e8f0; background:#f8fafc;">
-    <span id="appVersionFooter">RWS Protect — Patent QA Toolkit · v0.2.1</span>
+    <span id="appVersionFooter">RWS Protect — Patent QA Toolkit · v0.2.2</span>
     <a href="/api/usage-log" style="color:#3b006f; text-decoration:none; font-weight:600;" title="Download metadata-only pilot usage & token log CSV">⬇ Export Usage Log (CSV)</a>
   </footer>
 
-  <script src="/static/app.js?v=6"></script>
+  <script src="/static/app.js?v=8"></script>
 </body>
 </html>

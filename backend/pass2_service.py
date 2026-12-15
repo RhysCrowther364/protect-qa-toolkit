@@ -15,7 +15,7 @@ from typing import Any, Dict, Iterator, List, Optional, Tuple
 
 logger = logging.getLogger("qa_toolkit.pass2")
 
-APP_VERSION = "0.2.1"
+APP_VERSION = "0.2.2"
 
 
 def _resolve_usage_log_path() -> Path:
@@ -544,6 +544,9 @@ def execute_pass2_review(
                         if patched:
                             iss.suggested_target = patched
                             iss.suggestion_source = "ai"
+                    elif iss.ai_judgement == "false_positive":
+                        iss.suggested_target = None
+                        iss.suggestion_source = None
                     verdicts_applied += 1
 
     if actual_tot > 0:
@@ -685,6 +688,9 @@ def execute_pass2_stream(
                                     if patched:
                                         iss.suggested_target = patched
                                         iss.suggestion_source = "ai"
+                                elif iss.ai_judgement == "false_positive":
+                                    iss.suggested_target = None
+                                    iss.suggestion_source = None
                                 verdicts_applied += 1
                 except json.JSONDecodeError as exc:
                     errors_encountered.append(f"Batch {b_num}: JSON parse error ({exc})")

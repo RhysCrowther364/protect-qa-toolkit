@@ -1,13 +1,13 @@
 # RWS Protect — Patent QA Toolkit (Pilot User Guide)
 
-**Version:** `v0.2.1` (Desktop Pilot)  
+**Version:** `v0.2.2` (Desktop Pilot)  
 **Pilot Contact (Keys, Weekly Logs & Support):** Rhys Crowther
 
 ---
 
 ## 1. Getting Started (First Launch)
 
-1. **Unzip** `ProtectQAToolkit_v0.2.1_win64.zip` to a local folder on your laptop (for example `C:\Users\<your.name>\Desktop\ProtectQAToolkit\`). Do not run it from inside the zip file.
+1. **Unzip** `ProtectQAToolkit_v0.2.2_win64.zip` to a local folder on your laptop (for example `C:\Users\<your.name>\Desktop\ProtectQAToolkit\`). Do not run it from inside the zip file.
 2. Double-click **`ProtectQAToolkit.exe`**. No Python installation or admin rights are required.
 3. **If Windows shows a SmartScreen prompt ("Windows protected your PC"):**
    - Click **More info**, then click **Run anyway** (this is expected for an internal pilot build approved by EnTech).
@@ -54,6 +54,6 @@
 - **Every Friday:** Click **⬇ Export Usage Log (CSV)** in the bottom-right footer of the app and send the file to **Rhys Crowther**.
   - The CSV records only your `@rws.com` email, Job Reference, word/segment counts, and Gemini token totals—**zero client or patent text**.
 - **Reporting a problem:** Message **Rhys Crowther** with:
-  1. The **version number** shown in the bottom-left footer (e.g., `v0.2.1`),
+  1. The **version number** shown in the bottom-left footer (e.g., `v0.2.2`),
   2. What you clicked / were doing, and
   3. A screenshot (**cropped to exclude any client or patent text**).

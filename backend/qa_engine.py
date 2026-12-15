@@ -13,13 +13,20 @@ from .models import (
     TermEntry,
 )
 from .locale_rules import (
+    check_cjk_checklist_rules,
     has_eu_acronym_equivalent,
+    is_cjk_lang,
+    is_cjk_ordinal_matched,
+    is_cjk_small_number_spelled,
     is_ordinal_matched,
     is_small_number_spelled_in_text,
+    normalize_fullwidth,
     normalize_number_safe,
     normalize_super_sub,
     range_present_in_target,
+    resolve_rule_profile,
     symbol_present_in_target,
+    uses_eu_decimal_comma,
 )
 from .pass2_service import build_pass2_plan, is_enterprise_ai_configured
 from .rte_knowledge import has_rte_equivalent
@@ -201,6 +208,8 @@ PATENT_HEADING_WORDS: Set[str] = {
 }
 
 # Locale-aware number pattern (captures decimals, leading-zero decimals like .5, & thousands separators)
+# European version uses (?<!\p{L}) to avoid matching digits inside European alphanumeric codes (e.g. C12N).
+# CJK version uses (?<![A-Za-z]) because CJK characters (e.g. 含有100.5毫克) are \p{L} with no spaces!
 RE_NUMBER = regex.compile(
     r"(?<!\p{L})(?<!\d)(?:"
     r"\d{1,3}(?:[.,\u00a0'\u202f]\d{3})+(?:[.,]\d+)?"
@@ -209,6 +218,14 @@ RE_NUMBER = regex.compile(
     r"|\d+"
     r")"
 )
+RE_NUMBER_CJK = regex.compile(
+    r"(?<![A-Za-z\d])(?:"
+    r"\d{1,3}(?:[.,\u00a0'\u202f]\d{3})+(?:[.,]\d+)?"
+    r"|\d+[.,]\d+"
+    r"|(?<![\d.])\.\d+"
+    r"|\d+"
+    r")(?!\d)"
+)
 
 # Alphanumeric patent codes & reference numerals (e.g., 10a, 102b, C12N, WO2024, A61K, S1)
 RE_ALPHANUM = regex.compile(
@@ -216,6 +233,18 @@ RE_ALPHANUM = regex.compile(
     r"\d+\p{L}+"
     r"|\p{L}+\d+\p{L}*"
     r")(?!\p{L})(?!\d)"
+)
+# Units that may legitimately be written with or without a space after the number (case-sensitive)
+_SPACEABLE_UNITS = {
+    "V", "mV", "kV", "A", "mA", "W", "kW", "Hz", "kHz", "MHz", "GHz", "M", "mM", "µM", "μM", "nM", "N",
+    "L", "mL", "µL", "μL", "g", "mg", "kg", "µg", "μg", "ng", "min", "h", "s", "ms", "mm", "cm", "µm", "μm",
+    "nm", "m", "K", "Pa", "kPa", "MPa", "bar", "mol", "mmol", "eq", "x", "rpm", "ppm", "kDa", "Da",
+}
+RE_ALPHANUM_CJK = regex.compile(
+    r"(?<![A-Za-z\d])(?:"
+    r"\d+[A-Za-z]+"
+    r"|[A-Za-z]+\d+[A-Za-z]*"
+    r")(?![A-Za-z\d])"
 )
 
 # Numeric symbols: ranges, ratios, percentages
@@ -698,27 +727,56 @@ def run_qa_analysis(
                 )
 
     # ------------------------------------------------------------------
-    # 6. NUMERIC (Locale-aware European decimal/thousands, sub/superscripts, ordinals & small words)
+    # 6. NUMERIC (Locale-aware European decimal/thousands & CJK full-width/numeral rules)
     # ------------------------------------------------------------------
     if "numeric" in selected:
         for seg in checked_segments:
             ss, ts = seg.source.strip(), seg.target.strip()
             if not ss or not ts or ss == ts:
                 continue
-            ss_norm = normalize_super_sub(ss)
-            ts_norm = normalize_super_sub(ts)
-            s_raw = RE_NUMBER.findall(ss_norm)
-            t_raw = RE_NUMBER.findall(ts_norm)
-            s_norm = Counter(normalize_number_safe(n) for n in s_raw)
-            t_norm = Counter(normalize_number_safe(n) for n in t_raw)
+            pair_has_cjk = is_cjk_lang(seg.source_lang) or is_cjk_lang(seg.target_lang)
+            allow_eu_comma = uses_eu_decimal_comma(seg.source_lang, seg.target_lang)
+
+            ss_norm = normalize_fullwidth(normalize_super_sub(ss)) if pair_has_cjk else normalize_super_sub(ss)
+            ts_norm = normalize_fullwidth(normalize_super_sub(ts)) if pair_has_cjk else normalize_super_sub(ts)
+            s_num_re = RE_NUMBER_CJK if is_cjk_lang(seg.source_lang) else RE_NUMBER
+            t_num_re = RE_NUMBER_CJK if is_cjk_lang(seg.target_lang) else RE_NUMBER
+            s_raw = s_num_re.findall(ss_norm)
+            t_raw = t_num_re.findall(ts_norm)
+            s_norm = Counter(normalize_number_safe(n, allow_eu_decimal_comma=allow_eu_comma) for n in s_raw)
+            t_norm = Counter(normalize_number_safe(n, allow_eu_decimal_comma=allow_eu_comma) for n in t_raw)
+            # Pair up tokens whose readings overlap (e.g. EN '0.250' vs DE '0,250', EN '1,500' vs DE '1.500')
+            def _cands(tok: str) -> set:
+                base = normalize_number_safe(tok, allow_eu_decimal_comma=allow_eu_comma)
+                c = {base}
+                mm = regex.fullmatch(r"(\d{1,3})([.,])(\d{3})", normalize_fullwidth(tok))
+                if allow_eu_comma and mm:
+                    c.add(mm.group(1) + mm.group(3))            # thousands reading
+                    c.add(mm.group(1) + "." + mm.group(3))      # decimal reading
+                return c
+            _t_left = [(_cands(n), normalize_number_safe(n, allow_eu_decimal_comma=allow_eu_comma)) for n in t_raw]
+            _s_left = []
+            for n in s_raw:
+                sc = _cands(n)
+                hit = next((k for k, (tc, _) in enumerate(_t_left) if sc & tc), None)
+                if hit is None:
+                    _s_left.append(normalize_number_safe(n, allow_eu_decimal_comma=allow_eu_comma))
+                else:
+                    _t_left.pop(hit)
+            s_norm = Counter(_s_left)
+            t_norm = Counter(v for _, v in _t_left)
 
             missing = [
                 n for n, cnt in s_norm.items()
-                if t_norm[n] < cnt and not is_small_number_spelled_in_text(n, ts_norm)
+                if t_norm[n] < cnt
+                and not is_small_number_spelled_in_text(n, ts_norm)
+                and not (pair_has_cjk and is_cjk_small_number_spelled(n, ts_norm))
             ]
             extra = [
                 n for n, cnt in t_norm.items()
-                if s_norm[n] < cnt and not is_small_number_spelled_in_text(n, ss_norm)
+                if s_norm[n] < cnt
+                and not is_small_number_spelled_in_text(n, ss_norm)
+                and not (pair_has_cjk and is_cjk_small_number_spelled(n, ss_norm))
             ]
             if missing or extra:
                 parts = []
@@ -731,8 +789,11 @@ def run_qa_analysis(
                 sugg = None
                 if len(missing) == 1 and len(extra) == 1:
                     miss_val, ext_val = missing[0], extra[0]
-                    t_orig = next((n for n in t_raw if normalize_number_safe(n) == ext_val), ext_val)
-                    rep_val = miss_val.replace(".", ",") if ("," in t_orig and "." in miss_val) else miss_val
+                    t_orig = next(
+                        (n for n in t_raw if normalize_number_safe(n, allow_eu_decimal_comma=allow_eu_comma) == ext_val),
+                        ext_val,
+                    )
+                    rep_val = miss_val.replace(".", ",") if (allow_eu_comma and "," in t_orig and "." in miss_val) else miss_val
                     cand = regex.sub(rf"(?<!\d){regex.escape(t_orig)}(?!\d)", rep_val, seg.target, count=1)
                     if cand != seg.target:
                         sugg = cand
@@ -774,24 +835,52 @@ def run_qa_analysis(
                         suggested_target=sugg_std if sugg_std != seg.target else None,
                     )
 
-            ss_norm = normalize_super_sub(ss)
-            ts_norm = normalize_super_sub(ts)
-            s_hits = Counter(RE_ALPHANUM.findall(ss_norm))
-            t_hits = Counter(RE_ALPHANUM.findall(ts_norm))
+            pair_has_cjk = is_cjk_lang(seg.source_lang) or is_cjk_lang(seg.target_lang)
+            ss_norm = normalize_fullwidth(normalize_super_sub(ss)) if pair_has_cjk else normalize_super_sub(ss)
+            ts_norm = normalize_fullwidth(normalize_super_sub(ts)) if pair_has_cjk else normalize_super_sub(ts)
+            s_an_re = RE_ALPHANUM_CJK if is_cjk_lang(seg.source_lang) else RE_ALPHANUM
+            t_an_re = RE_ALPHANUM_CJK if is_cjk_lang(seg.target_lang) else RE_ALPHANUM
+            s_hits = Counter(s_an_re.findall(ss_norm))
+            t_hits = Counter(t_an_re.findall(ts_norm))
+            def _has_spaced_alphanum(tok: str, text: str) -> bool:
+                """Treat valid spacing normalization (e.g. 2N <-> 2 N, 2x <-> 2 x, 50mL <-> 50 mL) as matched."""
+                m_sp = regex.match(r"^(\d+)(\p{L}+)$", tok)
+                if not m_sp:
+                    return False
+                num_p, let_p = m_sp.group(1), m_sp.group(2)
+                # Only measurement units may be spaced ('400MHz' -> '400 MHz'). Chemical locants and
+                # stereodescriptors must stay joined: '(1S)', '1H-pyrazole' are NOT units.
+                if let_p not in _SPACEABLE_UNITS:
+                    return False
+                if regex.search(rf"(?<!\d){regex.escape(num_p)}[ \u00a0\u202f]+{regex.escape(let_p)}(?!\p{{L}})", text):
+                    return True
+                # Also allow '2x' <-> '2 ×' (multiplication sign)
+                if let_p.lower() == "x" and regex.search(rf"(?<!\d){regex.escape(num_p)}[ \u00a0\u202f]*×", text):
+                    return True
+                return False
+
             missing = [
                 tok for tok, cnt in s_hits.items()
                 if t_hits[tok] < cnt
+                and not _has_spaced_alphanum(tok, ts_norm)
                 and not is_ordinal_matched(tok, ts_norm)
+                and not (pair_has_cjk and is_cjk_ordinal_matched(tok, ts_norm))
                 and not has_rte_equivalent(tok, ts_norm, seg.target_lang)
             ]
             if missing:
                 # Deterministic local fix: if target has the bare number (e.g. '10' for '10a'), suggest restoring suffix
+                # Guard against doubling an already-present spaced suffix (e.g. never turn '2 N' into '2N N')
                 sugg = seg.target
                 for tok in missing:
                     m_ref = regex.match(r"^(\d+)(\p{L}+)$", tok)
                     if m_ref:
-                        num_part = m_ref.group(1)
-                        sugg = regex.sub(rf"(?<!\d){regex.escape(num_part)}(?!\d|\p{{L}})", tok, sugg, count=1)
+                        num_part, let_part = m_ref.group(1), m_ref.group(2)
+                        sugg = regex.sub(
+                            rf"(?<!\d){regex.escape(num_part)}(?!\d|\p{{L}}|[ \u00a0\u202f]+{regex.escape(let_part)}\b)",
+                            tok,
+                            sugg,
+                            count=1,
+                        )
                 add_issue(
                     "alphanum",
                     seg,
@@ -809,8 +898,12 @@ def run_qa_analysis(
             ss, ts = seg.source.strip(), seg.target.strip()
             if not ss or not ts or ss == ts:
                 continue
-            ss_norm = normalize_super_sub(ss)
-            ts_norm = normalize_super_sub(ts)
+            if is_cjk_lang(seg.source_lang) or is_cjk_lang(seg.target_lang):
+                ss_norm = normalize_fullwidth(normalize_super_sub(ss))
+                ts_norm = normalize_fullwidth(normalize_super_sub(ts))
+            else:
+                ss_norm = normalize_super_sub(ss)
+                ts_norm = normalize_super_sub(ts)
             s_hits = RE_NUM_SYMBOL.findall(ss_norm)
             if not s_hits:
                 continue
@@ -843,11 +936,16 @@ def run_qa_analysis(
             ss, ts = seg.source.strip(), seg.target.strip()
             if not ss or not ts or ss == ts:
                 continue
-            s_hits = Counter(RE_SYMBOL.findall(ss))
-            t_hits = Counter(RE_SYMBOL.findall(ts))
+            if is_cjk_lang(seg.source_lang) or is_cjk_lang(seg.target_lang):
+                ss_sym = normalize_fullwidth(ss)
+                ts_sym = normalize_fullwidth(ts)
+            else:
+                ss_sym, ts_sym = ss, ts
+            s_hits = Counter(RE_SYMBOL.findall(ss_sym))
+            t_hits = Counter(RE_SYMBOL.findall(ts_sym))
             missing = [
                 tok for tok, cnt in s_hits.items()
-                if t_hits[tok] < cnt and not symbol_present_in_target(tok, ts)
+                if t_hits[tok] < cnt and not symbol_present_in_target(tok, ts_sym)
             ]
             if missing:
                 add_issue(
@@ -910,7 +1008,7 @@ def run_qa_analysis(
                     )
                     break
 
-            # Duplicate whitespace
+            # Duplicate whitespace (skip single CJK spacing variations, flag repeated spaces)
             if RE_DUP_SPACE.search(ts):
                 sugg_ws = RE_DUP_SPACE.sub(" ", seg.target)
                 add_issue(
@@ -921,6 +1019,11 @@ def run_qa_analysis(
                     severity="info",
                     suggested_target=sugg_ws,
                 )
+
+            # CJK-specific checklist rules (ported from Max's BET VBA VMod_CheckList.bas)
+            if is_cjk_lang(seg.source_lang) or is_cjk_lang(seg.target_lang):
+                for c_hit, c_detail, c_sugg in check_cjk_checklist_rules(ss, ts, seg.source_lang, seg.target_lang):
+                    add_issue("checklist", seg, c_hit, c_detail, severity="warning", suggested_target=c_sugg)
 
     # ------------------------------------------------------------------
     # 11. CUSTOM PATTERN SEARCH
@@ -989,6 +1092,10 @@ def run_qa_analysis(
     # Count source words locally for accurate tokens-per-1k-words telemetry
     source_word_count = sum(len(regex.findall(r"\p{L}+|\d+", seg.source)) for seg in checked_segments)
 
+    primary_src = next((s.source_lang for s in segments if s.source_lang), "")
+    primary_tgt = next((s.target_lang for s in segments if s.target_lang), "")
+    _, primary_profile_label = resolve_rule_profile(primary_src, primary_tgt)
+
     governance = GovernanceSummary(
         job_type=job_type,
         ai_allowed_by_policy=(job_type == JobType.PCT),
@@ -996,6 +1103,7 @@ def run_qa_analysis(
         ai_credentials_configured=creds_ready,
         policy_banner=policy_banner,
         planned_endpoint="RWS Gemini Enterprise Plus Agent Framework (Credentials via Env Vars)",
+        rule_profile=primary_profile_label,
         source_word_count=source_word_count,
         total_segments_parsed=len(segments),
         segments_checked=total_checked,
