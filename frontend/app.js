@@ -220,8 +220,10 @@
       .map((m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.display_name)} (${escapeHtml(m.id)})</option>`)
       .join("");
     const exactPref = preferredModel && models.find((m) => m.id === preferredModel);
+    const hydrogenPref = models.find((m) => /hydrogen/i.test(m.id));
     const flashPref = models.find((m) => /flash/i.test(m.id) && !/lite/i.test(m.id)) || models[0];
     if (exactPref) startModelSelect.value = exactPref.id;
+    else if (hydrogenPref) startModelSelect.value = hydrogenPref.id;
     else if (flashPref) startModelSelect.value = flashPref.id;
   }
 
@@ -469,7 +471,7 @@
     const batchCount = data.governance.token_budget ? data.governance.token_budget.batch_count : 1;
     const maxB = Number(startBatchLimit.value) > 0 ? Number(startBatchLimit.value) : null;
     const totalB = maxB ? Math.min(maxB, batchCount) : batchCount;
-    const model = startModelSelect.value || "gemini-2.5-flash";
+    const model = startModelSelect.value || "gemini-4-hydrogen";
 
     const renderProgressBanner = (doneB, totB, pct, verdicts, errs, fps, tokTot = 0) => {
       const tokTxt = tokTot > 0 ? ` · ${tokTot.toLocaleString()} actual tokens` : "";

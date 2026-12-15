@@ -130,7 +130,7 @@ def get_categories(request: Request):
         ],
         "ai_configured": is_enterprise_ai_configured(),
         "ai_key_source": get_api_key_source(),
-        "default_model": os.getenv("QA_AI_MODEL", "gemini-2.5-flash").strip(),
+        "default_model": os.getenv("QA_AI_MODEL", "gemini-4-hydrogen").strip(),
         "sso_user": sso_user,
         "app_version": APP_VERSION,
     }

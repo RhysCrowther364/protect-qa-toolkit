@@ -458,7 +458,7 @@ def execute_pass2_review(
         )
 
     endpoint = os.getenv("QA_AI_ENDPOINT", "").strip()
-    model = (override_model or "").strip() or os.getenv("QA_AI_MODEL", "gemini-2.5-flash").strip()
+    model = (override_model or "").strip() or os.getenv("QA_AI_MODEL", "gemini-4-hydrogen").strip()
     use_gemini_native = (not endpoint) or ("generativelanguage.googleapis.com" in endpoint)
 
     run_batches = batches[:max_batches] if (max_batches and max_batches > 0) else batches
@@ -602,7 +602,7 @@ def execute_pass2_stream(
         return
 
     endpoint = os.getenv("QA_AI_ENDPOINT", "").strip()
-    model = (override_model or "").strip() or os.getenv("QA_AI_MODEL", "gemini-2.5-flash").strip()
+    model = (override_model or "").strip() or os.getenv("QA_AI_MODEL", "gemini-4-hydrogen").strip()
     use_gemini_native = (not endpoint) or ("generativelanguage.googleapis.com" in endpoint)
 
     run_batches = batches[:max_batches] if (max_batches and max_batches > 0) else batches
