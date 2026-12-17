@@ -494,11 +494,47 @@
     updateDetectedLangDisplay();
   }
 
+  function validateCustomRegexInputs() {
+    const errBox = el("customRegexError");
+    if (!errBox) return true;
+    const isRegex = el("customRegex").checked;
+    if (!isRegex) {
+      errBox.classList.add("hidden");
+      errBox.textContent = "";
+      return true;
+    }
+    const checks = [
+      ["Source", (el("customSrc").value || "").trim()],
+      ["Target", (el("customTgt").value || "").trim()],
+    ];
+    for (const [label, pat] of checks) {
+      if (!pat) continue;
+      // Allow Python \p{...} Unicode property classes (validated by backend `regex` engine)
+      const jsSafePat = pat.replace(/\\p\{[^}]+\}/g, "a").replace(/\\P\{[^}]+\}/g, "a");
+      try {
+        new RegExp(jsSafePat, "i");
+      } catch (e) {
+        errBox.textContent = `⚠ Invalid Custom ${label} regex: ${e.message}`;
+        errBox.classList.remove("hidden");
+        return false;
+      }
+    }
+    errBox.classList.add("hidden");
+    errBox.textContent = "";
+    return true;
+  }
+
+  ["customSrc", "customTgt", "customRegex"].forEach((id) => {
+    const node = el(id);
+    if (node) node.addEventListener(id === "customRegex" ? "change" : "input", validateCustomRegexInputs);
+  });
+
   // ------------------------------------------------------------------
   // 4. Execute QA Analysis (Uploaded Files or Built-in Demo)
   // ------------------------------------------------------------------
   runQaBtn.addEventListener("click", async () => {
     if (uploadedFiles.length === 0) return;
+    if (!validateCustomRegexInputs()) return;
     runQaBtn.disabled = true;
     runQaBtn.textContent = "Running Local Pass 1 Checks…";
 
@@ -527,7 +563,15 @@
       const res = await fetch("/api/analyze", { method: "POST", body: fd });
       if (!res.ok) {
         const err = await res.json();
-        throw new Error(err.detail || "Analysis failed");
+        const detail = err.detail || "Analysis failed";
+        if (/Invalid Custom .* regex|Custom regex timed out/i.test(detail)) {
+          const errBox = el("customRegexError");
+          if (errBox) {
+            errBox.textContent = `⚠ ${detail}`;
+            errBox.classList.remove("hidden");
+          }
+        }
+        throw new Error(detail);
       }
       const data = await res.json();
       renderResults(data);

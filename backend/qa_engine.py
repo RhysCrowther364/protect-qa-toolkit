@@ -1026,30 +1026,48 @@ def run_qa_analysis(
                     add_issue("checklist", seg, c_hit, c_detail, severity="warning", suggested_target=c_sugg)
 
     # ------------------------------------------------------------------
-    # 11. CUSTOM PATTERN SEARCH
+    # 11. CUSTOM PATTERN SEARCH (with pre-validation & timeout guard)
     # ------------------------------------------------------------------
-    if "custom" in selected and custom_src.strip() and custom_tgt.strip():
-        for seg in checked_segments:
-            ss, ts = seg.source.strip(), seg.target.strip()
-            if not ss or not ts:
-                continue
-            try:
-                if custom_regex:
-                    sc = len(regex.findall(custom_src, ss, regex.IGNORECASE))
-                    tc = len(regex.findall(custom_tgt, ts, regex.IGNORECASE))
+    if "custom" in selected:
+        src_pat_str = custom_src.strip()
+        tgt_pat_str = custom_tgt.strip()
+        pat_src = pat_tgt = None
+        if custom_regex:
+            if src_pat_str:
+                try:
+                    pat_src = regex.compile(src_pat_str, regex.IGNORECASE)
+                except regex.error as exc:
+                    raise ValueError(f"Invalid Custom Source regex '{src_pat_str}': {exc}") from exc
+            if tgt_pat_str:
+                try:
+                    pat_tgt = regex.compile(tgt_pat_str, regex.IGNORECASE)
+                except regex.error as exc:
+                    raise ValueError(f"Invalid Custom Target regex '{tgt_pat_str}': {exc}") from exc
+
+        if src_pat_str and tgt_pat_str:
+            for seg in checked_segments:
+                ss, ts = seg.source.strip(), seg.target.strip()
+                if not ss or not ts:
+                    continue
+                if custom_regex and pat_src is not None and pat_tgt is not None:
+                    try:
+                        sc = len(pat_src.findall(ss, timeout=1.0))
+                        tc = len(pat_tgt.findall(ts, timeout=1.0))
+                    except TimeoutError as exc:
+                        raise ValueError(
+                            "Custom regex timed out (possible catastrophic backtracking). Please simplify the expression."
+                        ) from exc
                 else:
-                    sc = ss.lower().count(custom_src.lower())
-                    tc = ts.lower().count(custom_tgt.lower())
-            except regex.error:
-                break
-            if sc != tc and (sc > 0 or tc > 0):
-                add_issue(
-                    "custom",
-                    seg,
-                    f"{custom_src} → {custom_tgt} ({sc}:{tc})",
-                    f"Custom pattern mismatch: source={sc}, target={tc}.",
-                    severity="info",
-                )
+                    sc = ss.lower().count(src_pat_str.lower())
+                    tc = ts.lower().count(tgt_pat_str.lower())
+                if sc != tc and (sc > 0 or tc > 0):
+                    add_issue(
+                        "custom",
+                        seg,
+                        f"{src_pat_str} → {tgt_pat_str} ({sc}:{tc})",
+                        f"Custom pattern mismatch: source={sc}, target={tc}.",
+                        severity="info",
+                    )
 
     # ------------------------------------------------------------------
     # Build Category & Governance Summaries

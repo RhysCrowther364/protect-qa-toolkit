@@ -231,18 +231,21 @@ async def analyze_xliff(
                 target_lang=primary_tl,
             )
 
-    issues, cat_summaries, governance, checked_count = run_qa_analysis(
-        segments=all_segments,
-        categories=selected_categories,
-        job_type=job_type,
-        statuses=selected_statuses or None,
-        skip_locked=skip_locked,
-        min_caps_len=min_caps_len,
-        terms=terms,
-        custom_src=custom_src,
-        custom_tgt=custom_tgt,
-        custom_regex=custom_regex,
-    )
+    try:
+        issues, cat_summaries, governance, checked_count = run_qa_analysis(
+            segments=all_segments,
+            categories=selected_categories,
+            job_type=job_type,
+            statuses=selected_statuses or None,
+            skip_locked=skip_locked,
+            min_caps_len=min_caps_len,
+            terms=terms,
+            custom_src=custom_src,
+            custom_tgt=custom_tgt,
+            custom_regex=custom_regex,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
     elapsed_ms = int((time.perf_counter() - t0) * 1000)
     run_id = uuid.uuid4().hex[:12]

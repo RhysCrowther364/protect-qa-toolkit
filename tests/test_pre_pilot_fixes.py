@@ -468,3 +468,48 @@ def test_spaced_alphanum_2N_2x_not_flagged_and_no_doubled_suffix():
     )
     assert resp.status_code == 200
     assert resp.json()["issues"] == []
+
+
+def test_custom_regex_validation_returns_400_on_invalid_syntax():
+    client = TestClient(app)
+    bad_resp = client.post(
+        "/api/analyze",
+        files=[("files", ("test.sdlxliff", SAMPLE_COMPLEX_SDLXLIFF, "application/xml"))],
+        data={
+            "job_type": "DCT",
+            "categories": '["custom"]',
+            "custom_src": "[unclosed(",
+            "custom_tgt": "Segmento",
+            "custom_regex": "true",
+        },
+    )
+    assert bad_resp.status_code == 400
+    assert "Invalid Custom Source regex" in bad_resp.json()["detail"]
+
+    bad_tgt = client.post(
+        "/api/analyze",
+        files=[("files", ("test.sdlxliff", SAMPLE_COMPLEX_SDLXLIFF, "application/xml"))],
+        data={
+            "job_type": "DCT",
+            "categories": '["custom"]',
+            "custom_src": "Plain",
+            "custom_tgt": "(broken",
+            "custom_regex": "true",
+        },
+    )
+    assert bad_tgt.status_code == 400
+    assert "Invalid Custom Target regex" in bad_tgt.json()["detail"]
+
+    ok_resp = client.post(
+        "/api/analyze",
+        files=[("files", ("test.sdlxliff", SAMPLE_COMPLEX_SDLXLIFF, "application/xml"))],
+        data={
+            "job_type": "DCT",
+            "categories": '["custom"]',
+            "custom_src": r"\bPlain\b",
+            "custom_tgt": r"\bMissingWord\b",
+            "custom_regex": "true",
+        },
+    )
+    assert ok_resp.status_code == 200
+    assert len(ok_resp.json()["issues"]) == 1
